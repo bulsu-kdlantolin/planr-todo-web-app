@@ -16,11 +16,11 @@
   --color-on-surface-variant: #4d4540;
   
   /* Brand Sandstone / Taupe Brown Action Tokens (#9e9389 from Logo 'P') */
-  --color-primary: #8d8278;
-  --color-primary-container: #9e9389;
+  --color-primary: #6c6157;
+  --color-primary-container: #6c6157;
   --color-on-primary: #ffffff;
   --color-on-primary-container: #ffffff;
-  --color-primary-hover: #8d8278;
+  --color-primary-hover: #5b5148;
 
   /* Secondary & Outline */
   --color-secondary: #57514d;

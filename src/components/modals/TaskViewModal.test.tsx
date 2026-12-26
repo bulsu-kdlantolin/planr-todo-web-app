@@ -14,7 +14,7 @@ describe('TaskViewModal Component', () => {
     description: 'Detailed analytics and sprint goals',
     category: 'Work',
     priority: 'high',
-    dueDate: '2026-09-30',
+    dueDate: '2099-09-30',
     completed: false,
     estimatedPomodoros: 2,
     completedPomodoros: 0,

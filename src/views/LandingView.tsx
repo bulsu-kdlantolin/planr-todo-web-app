@@ -1,19 +1,17 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useUIStore } from '../store/useUIStore';
 import { Logo } from '../components/common/Logo';
+import { audioManager } from '../utils/audio';
 import {
   ArrowRight,
   SunMedium,
-  Timer,
   CheckCircle2,
   Circle,
-  ShieldCheck,
   Headphones,
   Feather,
   Play,
   Pause,
   RotateCcw,
-  Sparkles,
   Plus,
   CloudRain,
   Trees,
@@ -21,12 +19,18 @@ import {
   Clock,
   ChevronDown,
   ChevronUp,
-  Smartphone,
-  Check,
-  X
+  Smartphone
 } from 'lucide-react';
 
 type DemoTab = 'tasks' | 'timer' | 'schedule';
+
+const comparisonRows = [
+  { capability: 'Daily setup time', planr: 'Under 60 seconds', traditional: '5–10 mins organizing tags', workspace: '15+ mins managing databases' },
+  { capability: 'Device sync', planr: 'Instant & automatic', traditional: 'Manual setups', workspace: 'Heavy, slow sync' },
+  { capability: 'Ambient audio', planr: 'Built-in (Rain, Forest, Waves, Pink Noise)', traditional: 'Requires separate app', workspace: 'None' },
+  { capability: 'Data export', planr: '1-click Markdown, CSV & JSON', traditional: 'Proprietary lock-in', workspace: 'Messy export scripts' },
+  { capability: 'Focus timer', planr: 'Runs reliably in background tabs', traditional: 'Throttled in background', workspace: 'None / widget only' }
+];
 
 export const LandingView: React.FC = () => {
   const setActiveView = useUIStore((state) => state.setActiveView);
@@ -62,18 +66,71 @@ export const LandingView: React.FC = () => {
 
   // 2. Interactive Animated Focus Timer State
   const [timerSeconds, setTimerSeconds] = useState(25 * 60);
+  const timerSecondsRef = useRef(timerSeconds);
+  timerSecondsRef.current = timerSeconds;
   const [isTimerRunning, setIsTimerRunning] = useState(false);
-  const [activeSound, setActiveSound] = useState<'rain' | 'forest' | 'waves' | null>('rain');
+  const timerWorkerRef = useRef<Worker | null>(null);
+  const [activeSound, setActiveSound] = useState<'rain' | 'forest' | 'waves' | null>(null);
 
   useEffect(() => {
-    let interval: NodeJS.Timeout;
-    if (isTimerRunning && timerSeconds > 0) {
-      interval = setInterval(() => {
-        setTimerSeconds((prev) => Math.max(0, prev - 1));
-      }, 1000);
+    try {
+      const worker = new Worker(new URL('../workers/timer.worker.ts', import.meta.url), {
+        type: 'module'
+      });
+      timerWorkerRef.current = worker;
+      worker.onmessage = (event: MessageEvent<{ type: 'TICK' | 'COMPLETE'; remainingSec?: number }>) => {
+        if (event.data.type === 'TICK' && typeof event.data.remainingSec === 'number') {
+          setTimerSeconds(event.data.remainingSec);
+        } else if (event.data.type === 'COMPLETE') {
+          setTimerSeconds(0);
+          setIsTimerRunning(false);
+        }
+      };
+      return () => {
+        worker.terminate();
+        timerWorkerRef.current = null;
+      };
+    } catch {
+      timerWorkerRef.current = null;
     }
-    return () => clearInterval(interval);
-  }, [isTimerRunning, timerSeconds]);
+  }, []);
+
+  useEffect(() => {
+    const remainingSeconds = timerSecondsRef.current;
+    if (!isTimerRunning || remainingSeconds <= 0) {
+      timerWorkerRef.current?.postMessage({ type: isTimerRunning ? 'RESET' : 'PAUSE' });
+      return;
+    }
+
+    if (timerWorkerRef.current) {
+      timerWorkerRef.current.postMessage({
+        type: 'START',
+        targetEndTime: Date.now() + remainingSeconds * 1000
+      });
+      return;
+    }
+
+    const targetEndTime = Date.now() + remainingSeconds * 1000;
+    const interval = window.setInterval(() => {
+      const remaining = Math.max(0, Math.ceil((targetEndTime - Date.now()) / 1000));
+      setTimerSeconds(remaining);
+      if (remaining === 0) setIsTimerRunning(false);
+    }, 250);
+    return () => window.clearInterval(interval);
+  }, [isTimerRunning]);
+
+  useEffect(() => () => audioManager.stopAmbient(), []);
+
+  const toggleDemoSound = (sound: 'rain' | 'forest' | 'waves') => {
+    if (activeSound === sound) {
+      audioManager.stopAmbient();
+      setActiveSound(null);
+      return;
+    }
+
+    audioManager.startAmbient(sound === 'waves' ? 'ocean' : sound);
+    setActiveSound(sound);
+  };
 
   const formatTime = (secs: number) => {
     const mins = Math.floor(secs / 60);
@@ -96,7 +153,7 @@ export const LandingView: React.FC = () => {
     },
     {
       q: 'Do I need a separate audio app for background sounds?',
-      a: 'No. Planr includes built-in sound generators for rain, forest wind, ocean surf, and pink noise. They run directly in your browser with zero audio streaming bandwidth and zero ads.'
+      a: 'No. Planr includes built-in rain, forest wind, ocean surf, and pink noise. Choose a sound in the focus timer to play it while you work.'
     },
     {
       q: 'Can I export my tasks to Obsidian, Notion, or spreadsheets?',
@@ -119,12 +176,12 @@ export const LandingView: React.FC = () => {
     <div className="w-full">
       {/* Top Navigation */}
       <header className="sticky top-0 w-full bg-surface/90 backdrop-blur-md border-b border-outline-subtle z-30">
-        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+        <div className="max-w-6xl mx-auto px-4 md:px-6 min-h-16 py-3 md:py-0 flex flex-wrap items-center justify-between gap-y-2">
           <div className="flex items-center">
             <Logo size="md" />
           </div>
 
-          <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-secondary">
+          <nav aria-label="Page sections" className="hidden md:flex items-center gap-8 text-sm font-medium text-secondary">
             <button
               type="button"
               onClick={() => scrollToSection('landing-features')}
@@ -152,18 +209,33 @@ export const LandingView: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveView('signin')}
-              className="px-4 py-2 text-sm font-medium text-secondary hover:text-on-surface bg-surface-low hover:bg-surface-container rounded-md transition-colors"
+              className="min-h-11 px-4 py-2 text-sm font-medium text-secondary hover:text-on-surface bg-surface-low hover:bg-surface-container rounded-md transition-colors"
             >
               Sign In
             </button>
             <button
               type="button"
               onClick={() => setActiveView('signup')}
-              className="px-5 py-2 text-sm font-medium bg-primary-container text-on-primary-container hover:bg-primary rounded-md shadow-sm transition-all active:scale-[0.98]"
+              className="min-h-11 px-5 py-2 text-sm font-medium bg-primary-container text-on-primary-container hover:bg-primary rounded-md shadow-sm transition-all active:scale-[0.98]"
             >
               Get Started
             </button>
           </div>
+
+          <nav
+            aria-label="Page sections"
+            className="order-last basis-full flex items-center justify-center gap-5 text-xs font-medium text-secondary md:hidden"
+          >
+            <button type="button" onClick={() => scrollToSection('landing-features')} className="min-h-11 px-2 hover:text-on-surface">
+              Features
+            </button>
+            <button type="button" onClick={() => scrollToSection('landing-comparison')} className="min-h-11 px-2 hover:text-on-surface">
+              Compare
+            </button>
+            <button type="button" onClick={() => scrollToSection('landing-faq')} className="min-h-11 px-2 hover:text-on-surface">
+              FAQ
+            </button>
+          </nav>
         </div>
       </header>
 
@@ -186,10 +258,10 @@ export const LandingView: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveView('daily')}
-            className="flex items-center gap-2 px-8 py-3.5 bg-primary-container text-on-primary-container hover:bg-primary rounded-xl text-base font-semibold shadow-md transition-all active:scale-[0.98]"
+            className="flex items-center justify-center gap-2 px-5 sm:px-8 py-3.5 bg-primary-container text-on-primary-container hover:bg-primary rounded-xl text-sm sm:text-base font-semibold shadow-md transition-all active:scale-[0.98]"
           >
             <span>Open Planr in Browser — No Sign-Up Needed</span>
-            <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            <ArrowRight className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -224,8 +296,9 @@ export const LandingView: React.FC = () => {
             <div className="flex p-1 rounded-xl bg-surface-low border border-outline-subtle text-xs font-semibold self-start sm:self-auto">
               <button
                 type="button"
+                aria-pressed={activeTab === 'tasks'}
                 onClick={() => setActiveTab('tasks')}
-                className={`px-3 py-1.5 rounded-lg transition-all ${
+                className={`min-h-11 px-3 py-1.5 rounded-lg transition-all ${
                   activeTab === 'tasks'
                     ? 'bg-surface-lowest text-on-surface shadow-xs font-bold'
                     : 'text-secondary hover:text-on-surface'
@@ -235,8 +308,9 @@ export const LandingView: React.FC = () => {
               </button>
               <button
                 type="button"
+                aria-pressed={activeTab === 'timer'}
                 onClick={() => setActiveTab('timer')}
-                className={`px-3 py-1.5 rounded-lg transition-all ${
+                className={`min-h-11 px-3 py-1.5 rounded-lg transition-all ${
                   activeTab === 'timer'
                     ? 'bg-surface-lowest text-on-surface shadow-xs font-bold'
                     : 'text-secondary hover:text-on-surface'
@@ -246,8 +320,9 @@ export const LandingView: React.FC = () => {
               </button>
               <button
                 type="button"
+                aria-pressed={activeTab === 'schedule'}
                 onClick={() => setActiveTab('schedule')}
-                className={`px-3 py-1.5 rounded-lg transition-all ${
+                className={`min-h-11 px-3 py-1.5 rounded-lg transition-all ${
                   activeTab === 'schedule'
                     ? 'bg-surface-lowest text-on-surface shadow-xs font-bold'
                     : 'text-secondary hover:text-on-surface'
@@ -293,7 +368,7 @@ export const LandingView: React.FC = () => {
                         role="checkbox"
                         aria-checked={t.completed}
                         aria-label={`Toggle ${t.title}`}
-                        className="text-secondary hover:text-tertiary focus:outline-none transition-transform active:scale-125"
+                        className="min-h-11 min-w-11 flex items-center justify-center text-secondary hover:text-tertiary transition-transform active:scale-110"
                       >
                         {t.completed ? (
                           <CheckCircle2 className="w-5 h-5 text-tertiary transition-transform animate-scale-in" aria-hidden="true" />
@@ -322,13 +397,14 @@ export const LandingView: React.FC = () => {
                   type="text"
                   value={newTaskInput}
                   onChange={(e) => setNewTaskInput(e.target.value)}
+                  aria-label="New demo task"
                   placeholder="Type a task and press enter..."
-                  className="flex-1 px-4 py-2.5 bg-surface-low border border-outline-variant rounded-xl text-xs text-on-surface placeholder:text-secondary/60 focus:border-primary-container focus:outline-none transition-all"
+                  className="min-h-11 flex-1 px-4 py-2.5 bg-surface-low border border-outline-variant rounded-xl text-xs text-on-surface placeholder:text-secondary focus:border-primary-container focus:outline-none transition-all"
                 />
                 <button
                   type="submit"
                   disabled={!newTaskInput.trim()}
-                  className="px-4 py-2.5 bg-primary-container text-on-primary-container hover:bg-primary text-xs font-semibold uppercase tracking-wider rounded-xl transition-all disabled:opacity-40 flex items-center gap-1.5 shadow-xs"
+                  className="min-h-11 px-4 py-2.5 bg-primary-container text-on-primary-container hover:bg-primary text-xs font-semibold uppercase tracking-wider rounded-xl transition-all disabled:opacity-40 flex items-center gap-1.5 shadow-xs"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add</span>
@@ -368,8 +444,11 @@ export const LandingView: React.FC = () => {
               <div className="flex items-center justify-center gap-3">
                 <button
                   type="button"
-                  onClick={() => setIsTimerRunning(!isTimerRunning)}
-                  className="flex items-center gap-2 px-6 py-2.5 bg-primary-container hover:bg-primary text-on-primary-container rounded-xl text-xs font-bold uppercase tracking-wider shadow-sm transition-all active:scale-95"
+                  onClick={() => {
+                    if (timerSecondsRef.current <= 0) setTimerSeconds(25 * 60);
+                    setIsTimerRunning((running) => !running);
+                  }}
+                  className="min-h-11 flex items-center gap-2 px-6 py-2.5 bg-primary-container hover:bg-primary text-on-primary-container rounded-xl text-xs font-bold uppercase tracking-wider shadow-sm transition-all active:scale-95"
                 >
                   {isTimerRunning ? (
                     <>
@@ -387,7 +466,7 @@ export const LandingView: React.FC = () => {
                 <button
                   type="button"
                   onClick={resetTimer}
-                  className="p-2.5 bg-surface-low hover:bg-surface-container text-secondary hover:text-on-surface border border-outline-variant rounded-xl transition-all active:scale-95"
+                  className="min-h-11 min-w-11 flex items-center justify-center bg-surface-low hover:bg-surface-container text-secondary hover:text-on-surface border border-outline-variant rounded-xl transition-all active:scale-95"
                   title="Reset Timer"
                   aria-label="Reset Timer"
                 >
@@ -405,8 +484,9 @@ export const LandingView: React.FC = () => {
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => setActiveSound(activeSound === 'rain' ? null : 'rain')}
-                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-all ${
+                    aria-pressed={activeSound === 'rain'}
+                    onClick={() => toggleDemoSound('rain')}
+                    className={`min-h-11 flex items-center gap-1.5 px-2.5 rounded-lg text-xs font-medium border transition-all ${
                       activeSound === 'rain'
                         ? 'bg-surface-lowest border-primary-container text-on-surface shadow-xs font-semibold'
                         : 'border-transparent text-secondary hover:text-on-surface'
@@ -418,8 +498,9 @@ export const LandingView: React.FC = () => {
 
                   <button
                     type="button"
-                    onClick={() => setActiveSound(activeSound === 'forest' ? null : 'forest')}
-                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-all ${
+                    aria-pressed={activeSound === 'forest'}
+                    onClick={() => toggleDemoSound('forest')}
+                    className={`min-h-11 flex items-center gap-1.5 px-2.5 rounded-lg text-xs font-medium border transition-all ${
                       activeSound === 'forest'
                         ? 'bg-surface-lowest border-primary-container text-on-surface shadow-xs font-semibold'
                         : 'border-transparent text-secondary hover:text-on-surface'
@@ -431,8 +512,9 @@ export const LandingView: React.FC = () => {
 
                   <button
                     type="button"
-                    onClick={() => setActiveSound(activeSound === 'waves' ? null : 'waves')}
-                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-all ${
+                    aria-pressed={activeSound === 'waves'}
+                    onClick={() => toggleDemoSound('waves')}
+                    className={`min-h-11 flex items-center gap-1.5 px-2.5 rounded-lg text-xs font-medium border transition-all ${
                       activeSound === 'waves'
                         ? 'bg-surface-lowest border-primary-container text-on-surface shadow-xs font-semibold'
                         : 'border-transparent text-secondary hover:text-on-surface'
@@ -443,23 +525,29 @@ export const LandingView: React.FC = () => {
                   </button>
                 </div>
 
-                {/* Animated Wave Equalizer Bars */}
+                {/* Sound activity indicator */}
                 {activeSound && (
                   <div className="hidden sm:flex items-center gap-1 h-3">
-                    <span className="w-1 bg-tertiary rounded-full animate-bounce" style={{ height: '60%', animationDelay: '0ms' }} />
-                    <span className="w-1 bg-tertiary rounded-full animate-bounce" style={{ height: '100%', animationDelay: '150ms' }} />
-                    <span className="w-1 bg-tertiary rounded-full animate-bounce" style={{ height: '40%', animationDelay: '300ms' }} />
+                    <span className="w-1 h-2 bg-tertiary rounded-full" />
+                    <span className="w-1 h-3 bg-tertiary rounded-full" />
+                    <span className="w-1 h-1.5 bg-tertiary rounded-full" />
                   </div>
                 )}
               </div>
+              {activeSound && (
+                <p role="status" className="sr-only">
+                  {activeSound === 'waves' ? 'Ocean waves' : activeSound} ambience playing.
+                </p>
+              )}
             </div>
           )}
 
           {/* TAB 3: Animated Schedule View */}
           {activeTab === 'schedule' && (
             <div className="space-y-3 animate-fade-in">
+              <p className="text-xs text-secondary text-center">Sample schedule</p>
               <div className="p-3.5 bg-surface-low rounded-xl border border-outline-subtle flex items-start gap-3">
-                <div className="w-2 h-2 rounded-full bg-amber-500 mt-1.5 animate-ping" />
+                <div className="w-2 h-2 rounded-full bg-amber-500 mt-1.5" />
                 <div className="flex-1">
                   <div className="flex items-center justify-between text-xs font-semibold">
                     <span className="text-on-surface">Morning Deep Focus Block</span>
@@ -574,7 +662,34 @@ export const LandingView: React.FC = () => {
           </h2>
         </div>
 
-        <div className="overflow-x-auto bg-surface-lowest border border-outline-variant rounded-2xl shadow-card">
+        <div className="sm:hidden space-y-3">
+          {comparisonRows.map((row) => (
+            <article
+              key={row.capability}
+              className="bg-surface-lowest border border-outline-variant rounded-xl p-4 shadow-card"
+            >
+              <h3 className="font-semibold text-on-surface mb-3">{row.capability}</h3>
+              <dl className="space-y-2 text-sm">
+                <div className="rounded-lg bg-primary-container/10 px-3 py-2">
+                  <dt className="text-xs font-semibold text-primary">Planr</dt>
+                  <dd className="font-semibold text-on-surface">{row.planr}</dd>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <dt className="text-xs font-medium text-secondary">Traditional todo apps</dt>
+                    <dd className="text-on-surface">{row.traditional}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-medium text-secondary">Workspace apps</dt>
+                    <dd className="text-on-surface">{row.workspace}</dd>
+                  </div>
+                </div>
+              </dl>
+            </article>
+          ))}
+        </div>
+
+        <div className="hidden sm:block overflow-x-auto bg-surface-lowest border border-outline-variant rounded-2xl shadow-card">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
               <tr className="border-b border-outline-subtle bg-surface-low/50">
@@ -585,36 +700,14 @@ export const LandingView: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-subtle">
-              <tr>
-                <td className="p-4 sm:p-5 font-medium text-on-surface">Daily setup time</td>
-                <td className="p-4 sm:p-5 font-bold text-primary bg-primary-container/10">Under 60 seconds</td>
-                <td className="p-4 sm:p-5 text-secondary">5–10 mins organizing tags</td>
-                <td className="p-4 sm:p-5 text-secondary">15+ mins managing databases</td>
-              </tr>
-              <tr>
-                <td className="p-4 sm:p-5 font-medium text-on-surface">Device sync</td>
-                <td className="p-4 sm:p-5 font-bold text-primary bg-primary-container/10">Instant & automatic</td>
-                <td className="p-4 sm:p-5 text-secondary">Manual setups</td>
-                <td className="p-4 sm:p-5 text-secondary">Heavy, slow sync</td>
-              </tr>
-              <tr>
-                <td className="p-4 sm:p-5 font-medium text-on-surface">Ambient audio</td>
-                <td className="p-4 sm:p-5 font-bold text-primary bg-primary-container/10">Built-in (Rain, Forest, Waves, Pink Noise)</td>
-                <td className="p-4 sm:p-5 text-secondary">Requires separate app</td>
-                <td className="p-4 sm:p-5 text-secondary">None</td>
-              </tr>
-              <tr>
-                <td className="p-4 sm:p-5 font-medium text-on-surface">Data export</td>
-                <td className="p-4 sm:p-5 font-bold text-primary bg-primary-container/10">1-click Markdown, CSV & JSON</td>
-                <td className="p-4 sm:p-5 text-secondary">Proprietary lock-in</td>
-                <td className="p-4 sm:p-5 text-secondary">Messy export scripts</td>
-              </tr>
-              <tr>
-                <td className="p-4 sm:p-5 font-medium text-on-surface">Focus timer</td>
-                <td className="p-4 sm:p-5 font-bold text-primary bg-primary-container/10">Runs reliably in background tabs</td>
-                <td className="p-4 sm:p-5 text-secondary">Throttled in background</td>
-                <td className="p-4 sm:p-5 text-secondary">None / widget only</td>
-              </tr>
+              {comparisonRows.map((row) => (
+                <tr key={row.capability}>
+                  <td className="p-4 sm:p-5 font-medium text-on-surface">{row.capability}</td>
+                  <td className="p-4 sm:p-5 font-bold text-primary bg-primary-container/10">{row.planr}</td>
+                  <td className="p-4 sm:p-5 text-secondary">{row.traditional}</td>
+                  <td className="p-4 sm:p-5 text-secondary">{row.workspace}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
@@ -640,6 +733,8 @@ export const LandingView: React.FC = () => {
               >
                 <button
                   type="button"
+                  aria-expanded={expandedFaq === idx}
+                  aria-controls={`landing-faq-answer-${idx}`}
                   onClick={() => setExpandedFaq(expandedFaq === idx ? null : idx)}
                   className="w-full p-5 text-left flex items-center justify-between gap-4 font-serif text-base font-semibold text-on-surface"
                 >
@@ -650,11 +745,13 @@ export const LandingView: React.FC = () => {
                     <ChevronDown className="w-4 h-4 text-secondary flex-shrink-0" />
                   )}
                 </button>
-                {expandedFaq === idx && (
-                  <div className="px-5 pb-5 text-sm text-secondary font-sans leading-relaxed border-t border-outline-subtle/50 pt-3">
-                    {faq.a}
-                  </div>
-                )}
+                <div
+                  id={`landing-faq-answer-${idx}`}
+                  hidden={expandedFaq !== idx}
+                  className="px-5 pb-5 text-sm text-secondary font-sans leading-relaxed border-t border-outline-subtle/50 pt-3"
+                >
+                  {faq.a}
+                </div>
               </div>
             ))}
           </div>

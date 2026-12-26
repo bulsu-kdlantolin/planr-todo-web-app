@@ -22,6 +22,9 @@ export default {
           DEFAULT: 'var(--color-on-surface)',
           variant: 'var(--color-on-surface-variant)',
         },
+        'on-primary': 'var(--color-on-primary)',
+        'on-primary-container': 'var(--color-on-primary-container)',
+        'on-secondary-container': 'var(--color-on-secondary-container)',
         primary: {
           DEFAULT: 'var(--color-primary)',
           container: 'var(--color-primary-container)',
