@@ -12,9 +12,8 @@ import {
   Loader2,
   CheckCircle2,
   RefreshCw,
-  Eye,
-  EyeOff
 } from 'lucide-react';
+import { PasswordVisibilityToggle } from '../components/auth/PasswordVisibilityToggle';
 import { triggerHapticFeedback, getFieldValidationClass } from '../utils/validation';
 import { PrivacyModal } from '../components/modals/PrivacyModal';
 import { TermsModal } from '../components/modals/TermsModal';
@@ -50,6 +49,7 @@ export const SignInView: React.FC = () => {
   // Client-side rate limiting protection (4 attempts -> 30s cooldown)
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [lockoutRemaining, setLockoutRemaining] = useState(0);
+  const isLockedOut = lockoutRemaining > 0;
 
   useEffect(() => {
     if (lockoutRemaining <= 0) return;
@@ -57,7 +57,7 @@ export const SignInView: React.FC = () => {
       setLockoutRemaining((prev) => Math.max(0, prev - 1));
     }, 1000);
     return () => clearInterval(timer);
-  }, [lockoutRemaining]);
+  }, [isLockedOut]);
 
   useEffect(() => {
     if (resendCooldown <= 0) return;
@@ -183,7 +183,6 @@ export const SignInView: React.FC = () => {
     }
   };
 
-  const isLockedOut = lockoutRemaining > 0;
   const isUnconfirmedEmail = errorMessage?.includes('not verified') || errorMessage?.includes('confirm your account');
 
   return (
@@ -198,6 +197,7 @@ export const SignInView: React.FC = () => {
         >
           <Logo size="lg" />
         </button>
+        <p className="mt-2 text-xs text-secondary">A calmer place to plan your day.</p>
       </div>
 
       {/* Main Authentication Card with standard balanced width and spacing */}
@@ -270,10 +270,14 @@ export const SignInView: React.FC = () => {
                 />
                 <input
                   id="signin-email"
+                  name="email"
                   type="email"
+                  autoComplete="email"
                   autoFocus
                   disabled={isSubmitting || isLockedOut}
                   value={email}
+                  aria-invalid={Boolean(fieldErrors.email)}
+                  aria-describedby={fieldErrors.email ? 'signin-email-error' : undefined}
                   onChange={(e) => {
                     setEmail(e.target.value);
                     if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: undefined }));
@@ -286,7 +290,7 @@ export const SignInView: React.FC = () => {
                 />
               </div>
               {fieldErrors.email && (
-                <p className="text-[11px] text-red-500 mt-1.5 flex items-center gap-1 animate-fade-in font-medium" role="alert">
+                <p id="signin-email-error" className="text-[11px] text-red-500 mt-1.5 flex items-center gap-1 animate-fade-in font-medium" role="alert">
                   <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                   <span>{fieldErrors.email}</span>
                 </p>
@@ -307,9 +311,13 @@ export const SignInView: React.FC = () => {
                 />
                 <input
                   id="signin-password"
+                  name="password"
                   type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
                   disabled={isSubmitting || isLockedOut}
                   value={password}
+                  aria-invalid={Boolean(fieldErrors.password)}
+                  aria-describedby={fieldErrors.password ? 'signin-password-error' : undefined}
                   onChange={(e) => {
                     setPassword(e.target.value);
                     if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: undefined }));
@@ -320,22 +328,10 @@ export const SignInView: React.FC = () => {
                     !!fieldErrors.password
                   )}`}
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  disabled={isSubmitting || isLockedOut}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="z-10 absolute right-3.5 top-1/2 -translate-y-1/2 text-secondary hover:text-on-surface transition-colors cursor-pointer border-none bg-transparent p-0 outline-none focus:outline-none focus:ring-0 select-none"
-                >
-                  {showPassword ? (
-                    <EyeOff className="w-4 h-4" aria-hidden="true" />
-                  ) : (
-                    <Eye className="w-4 h-4" aria-hidden="true" />
-                  )}
-                </button>
+                <PasswordVisibilityToggle visible={showPassword} onToggle={() => setShowPassword(!showPassword)} disabled={isSubmitting || isLockedOut} />
               </div>
               {fieldErrors.password && (
-                <p className="text-[11px] text-red-500 mt-1.5 flex items-center gap-1 animate-fade-in font-medium" role="alert">
+                <p id="signin-password-error" className="text-[11px] text-red-500 mt-1.5 flex items-center gap-1 animate-fade-in font-medium" role="alert">
                   <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                   <span>{fieldErrors.password}</span>
                 </p>
@@ -423,10 +419,14 @@ export const SignInView: React.FC = () => {
                     />
                     <input
                       id="reset-email"
+                      name="email"
                       type="email"
+                      autoComplete="email"
                       autoFocus
                       disabled={isSubmitting}
                       value={email}
+                      aria-invalid={Boolean(fieldErrors.email)}
+                      aria-describedby={fieldErrors.email ? 'reset-email-error' : undefined}
                       onChange={(e) => {
                         setEmail(e.target.value);
                         if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: undefined }));
@@ -439,7 +439,7 @@ export const SignInView: React.FC = () => {
                     />
                   </div>
                   {fieldErrors.email && (
-                    <p className="text-[11px] text-red-500 mt-1.5 flex items-center gap-1 animate-fade-in font-medium" role="alert">
+                    <p id="reset-email-error" className="text-[11px] text-red-500 mt-1.5 flex items-center gap-1 animate-fade-in font-medium" role="alert">
                       <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                       <span>{fieldErrors.email}</span>
                     </p>

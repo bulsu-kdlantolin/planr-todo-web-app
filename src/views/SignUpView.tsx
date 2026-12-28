@@ -12,9 +12,8 @@ import {
   Loader2,
   MailCheck,
   RefreshCw,
-  Eye,
-  EyeOff
 } from 'lucide-react';
+import { PasswordVisibilityToggle } from '../components/auth/PasswordVisibilityToggle';
 import { PasswordStrengthIndicator } from '../components/auth/PasswordStrengthIndicator';
 import { triggerHapticFeedback, getFieldValidationClass } from '../utils/validation';
 import { PrivacyModal } from '../components/modals/PrivacyModal';
@@ -47,6 +46,7 @@ export const SignUpView: React.FC = () => {
   // Client-side rate limiting protection
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [lockoutRemaining, setLockoutRemaining] = useState(0);
+  const isLockedOut = lockoutRemaining > 0;
 
   useEffect(() => {
     if (lockoutRemaining <= 0) return;
@@ -54,7 +54,7 @@ export const SignUpView: React.FC = () => {
       setLockoutRemaining((prev) => Math.max(0, prev - 1));
     }, 1000);
     return () => clearInterval(timer);
-  }, [lockoutRemaining]);
+  }, [isLockedOut]);
 
   useEffect(() => {
     if (resendCooldown <= 0) return;
@@ -152,8 +152,6 @@ export const SignUpView: React.FC = () => {
     }
   };
 
-  const isLockedOut = lockoutRemaining > 0;
-
   return (
     <div className="min-h-screen bg-surface flex flex-col justify-center items-center px-4 sm:px-6 py-12 animate-fade-in">
       {/* Brand Header */}
@@ -166,6 +164,7 @@ export const SignUpView: React.FC = () => {
         >
           <Logo size="lg" />
         </button>
+        <p className="mt-2 text-xs text-secondary">A calmer place to plan your day.</p>
       </div>
 
       {/* Main Sign Up Card with balanced width and spacing */}
@@ -269,10 +268,14 @@ export const SignUpView: React.FC = () => {
                   />
                   <input
                     id="signup-email"
+                    name="email"
                     type="email"
+                    autoComplete="email"
                     autoFocus
                     disabled={isSubmitting || isLockedOut}
                     value={email}
+                    aria-invalid={Boolean(fieldErrors.email)}
+                    aria-describedby={fieldErrors.email ? 'signup-email-error' : undefined}
                     onChange={(e) => {
                       setEmail(e.target.value);
                       if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: undefined }));
@@ -285,7 +288,7 @@ export const SignUpView: React.FC = () => {
                   />
                 </div>
                 {fieldErrors.email && (
-                  <p className="text-[11px] text-red-500 mt-1.5 flex items-center gap-1 animate-fade-in font-medium" role="alert">
+                  <p id="signup-email-error" className="text-[11px] text-red-500 mt-1.5 flex items-center gap-1 animate-fade-in font-medium" role="alert">
                     <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                     <span>{fieldErrors.email}</span>
                   </p>
@@ -306,9 +309,13 @@ export const SignUpView: React.FC = () => {
                   />
                   <input
                     id="signup-password"
+                    name="password"
                     type={showPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
                     disabled={isSubmitting || isLockedOut}
                     value={password}
+                    aria-invalid={Boolean(fieldErrors.password)}
+                    aria-describedby={fieldErrors.password ? 'signup-password-error' : undefined}
                     onChange={(e) => {
                       setPassword(e.target.value);
                       if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: undefined }));
@@ -319,22 +326,10 @@ export const SignUpView: React.FC = () => {
                       !!fieldErrors.password
                     )}`}
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    disabled={isSubmitting || isLockedOut}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="z-10 absolute right-3.5 top-1/2 -translate-y-1/2 text-secondary hover:text-on-surface transition-colors cursor-pointer border-none bg-transparent p-0 outline-none focus:outline-none focus:ring-0 select-none"
-                  >
-                    {showPassword ? (
-                      <EyeOff className="w-4 h-4" aria-hidden="true" />
-                    ) : (
-                      <Eye className="w-4 h-4" aria-hidden="true" />
-                    )}
-                  </button>
+                  <PasswordVisibilityToggle visible={showPassword} onToggle={() => setShowPassword(!showPassword)} disabled={isSubmitting || isLockedOut} />
                 </div>
                 {fieldErrors.password && (
-                  <p className="text-[11px] text-red-500 mt-1.5 flex items-center gap-1 animate-fade-in font-medium" role="alert">
+                  <p id="signup-password-error" className="text-[11px] text-red-500 mt-1.5 flex items-center gap-1 animate-fade-in font-medium" role="alert">
                     <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                     <span>{fieldErrors.password}</span>
                   </p>

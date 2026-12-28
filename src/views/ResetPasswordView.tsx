@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useUIStore } from '../store/useUIStore';
 import { Logo } from '../components/common/Logo';
-import { Lock, ArrowRight, AlertCircle, CheckCircle2, KeyRound, Loader2, Eye, EyeOff, ShieldCheck } from 'lucide-react';
+import { Lock, ArrowRight, AlertCircle, CheckCircle2, KeyRound, Loader2, ShieldCheck } from 'lucide-react';
+import { PasswordVisibilityToggle } from '../components/auth/PasswordVisibilityToggle';
 import { PasswordStrengthIndicator } from '../components/auth/PasswordStrengthIndicator';
 import { triggerHapticFeedback, getFieldValidationClass } from '../utils/validation';
 
@@ -86,9 +87,6 @@ export const ResetPasswordView: React.FC = () => {
         } catch {}
       }
       showToast('Password updated successfully! 🔒', 'success');
-      setTimeout(() => {
-        setActiveView('daily');
-      }, 2000);
     }
   };
 
@@ -105,6 +103,7 @@ export const ResetPasswordView: React.FC = () => {
         >
           <Logo size="lg" />
         </button>
+        <p className="mt-2 text-xs text-secondary">A calmer place to plan your day.</p>
       </div>
 
       {/* Main Reset Card with balanced width and spacing */}
@@ -133,14 +132,21 @@ export const ResetPasswordView: React.FC = () => {
         )}
 
         {isSuccess ? (
-          <div className="p-6 bg-emerald-50 dark:bg-emerald-950/40 rounded-xl border border-emerald-200 dark:border-emerald-800 text-center space-y-3 animate-fade-in">
+          <div role="status" aria-live="polite" className="p-6 bg-emerald-50 dark:bg-emerald-950/40 rounded-xl border border-emerald-200 dark:border-emerald-800 text-center space-y-3 animate-fade-in">
             <CheckCircle2 className="w-8 h-8 text-emerald-600 dark:text-emerald-400 mx-auto" />
             <h3 className="font-serif text-lg font-semibold text-emerald-900 dark:text-emerald-200">
               Password Changed!
             </h3>
             <p className="text-xs text-emerald-800 dark:text-emerald-300">
-              Redirecting you to your workspace...
+              Your new password is ready. Continue to your workspace when you’re ready.
             </p>
+            <button
+              type="button"
+              onClick={() => setActiveView('daily')}
+              className="w-full py-3 px-5 bg-primary-container hover:bg-primary text-on-primary-container text-sm font-semibold uppercase tracking-wider rounded-xl shadow-sm transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container focus-visible:ring-offset-2"
+            >
+              Continue to workspace
+            </button>
           </div>
         ) : isPureGoogleUser ? (
           <div className="p-6 bg-surface-low rounded-xl border border-outline-subtle text-center space-y-4 animate-fade-in">
@@ -176,9 +182,13 @@ export const ResetPasswordView: React.FC = () => {
                 <Lock className="z-10 w-4 h-4 text-secondary absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                 <input
                   id="reset-new-password"
+                  name="new-password"
                   type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
                   autoFocus
                   value={password}
+                  aria-invalid={Boolean(fieldErrors.password)}
+                  aria-describedby={fieldErrors.password ? 'reset-new-password-error' : undefined}
                   onChange={(e) => {
                     setPassword(e.target.value);
                     if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: undefined }));
@@ -189,22 +199,10 @@ export const ResetPasswordView: React.FC = () => {
                     !!fieldErrors.password
                   )}`}
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  disabled={isSubmitting}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="z-10 absolute right-3.5 top-1/2 -translate-y-1/2 text-secondary hover:text-on-surface transition-colors cursor-pointer border-none bg-transparent p-0 outline-none focus:outline-none focus:ring-0 select-none"
-                >
-                  {showPassword ? (
-                    <EyeOff className="w-4 h-4" aria-hidden="true" />
-                  ) : (
-                    <Eye className="w-4 h-4" aria-hidden="true" />
-                  )}
-                </button>
+                <PasswordVisibilityToggle visible={showPassword} onToggle={() => setShowPassword(!showPassword)} passwordLabel="new password" disabled={isSubmitting} />
               </div>
               {fieldErrors.password && (
-                <p className="text-[11px] text-red-500 mt-1.5 flex items-center gap-1 animate-fade-in font-medium" role="alert">
+                <p id="reset-new-password-error" className="text-[11px] text-red-500 mt-1.5 flex items-center gap-1 animate-fade-in font-medium" role="alert">
                   <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                   <span>{fieldErrors.password}</span>
                 </p>
@@ -225,8 +223,12 @@ export const ResetPasswordView: React.FC = () => {
                 <Lock className="z-10 w-4 h-4 text-secondary absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                 <input
                   id="reset-confirm-password"
+                  name="new-password-confirmation"
                   type={showConfirmPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
                   value={confirmPassword}
+                  aria-invalid={Boolean(fieldErrors.confirmPassword)}
+                  aria-describedby={fieldErrors.confirmPassword ? 'reset-confirm-password-error' : undefined}
                   onChange={(e) => {
                     setConfirmPassword(e.target.value);
                     if (fieldErrors.confirmPassword) setFieldErrors((prev) => ({ ...prev, confirmPassword: undefined }));
@@ -237,22 +239,10 @@ export const ResetPasswordView: React.FC = () => {
                     !!fieldErrors.confirmPassword
                   )}`}
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  disabled={isSubmitting}
-                  aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
-                  className="z-10 absolute right-3.5 top-1/2 -translate-y-1/2 text-secondary hover:text-on-surface transition-colors cursor-pointer border-none bg-transparent p-0 outline-none focus:outline-none focus:ring-0 select-none"
-                >
-                  {showConfirmPassword ? (
-                    <EyeOff className="w-4 h-4" aria-hidden="true" />
-                  ) : (
-                    <Eye className="w-4 h-4" aria-hidden="true" />
-                  )}
-                </button>
+                <PasswordVisibilityToggle visible={showConfirmPassword} onToggle={() => setShowConfirmPassword(!showConfirmPassword)} passwordLabel="password confirmation" disabled={isSubmitting} />
               </div>
               {fieldErrors.confirmPassword && (
-                <p className="text-[11px] text-red-500 mt-1.5 flex items-center gap-1 animate-fade-in font-medium" role="alert">
+                <p id="reset-confirm-password-error" className="text-[11px] text-red-500 mt-1.5 flex items-center gap-1 animate-fade-in font-medium" role="alert">
                   <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                   <span>{fieldErrors.confirmPassword}</span>
                 </p>
