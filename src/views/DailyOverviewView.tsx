@@ -25,7 +25,8 @@ import {
   ChevronUp,
   Inbox,
   Loader2,
-  Moon
+  Moon,
+  CircleHelp
 } from 'lucide-react';
 
 export const DailyOverviewView: React.FC = () => {
@@ -73,6 +74,7 @@ export const DailyOverviewView: React.FC = () => {
   const openViewTaskModal = useUIStore((state) => state.openViewTaskModal);
   const openIntentionModal = useUIStore((state) => state.openIntentionModal);
   const openEveningWrapUpModal = useUIStore((state) => state.openEveningWrapUpModal);
+  const openHelpModal = useUIStore((state) => state.openHelpModal);
   const setActiveView = useUIStore((state) => state.setActiveView);
   const showToast = useUIStore((state) => state.showToast);
 
@@ -178,7 +180,7 @@ export const DailyOverviewView: React.FC = () => {
           <div className="flex items-start gap-2.5 min-w-0">
             <Sparkles className="w-4 h-4 text-tertiary flex-shrink-0 mt-0.5" aria-hidden="true" />
             <div className="min-w-0">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-secondary block font-sans">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-secondary block font-sans">
                 Today's Main Focus
               </span>
               <p className="font-serif text-sm italic text-on-surface truncate">
@@ -325,7 +327,7 @@ export const DailyOverviewView: React.FC = () => {
               </div>
               <p className="font-serif text-base text-on-surface">Nothing on your plate for today.</p>
               <p className="text-xs text-secondary max-w-sm mx-auto">
-                Add your top tasks above, or pick items from your backlog to plan your day.
+                Add a task here or choose one from your backlog.
               </p>
               <div className="pt-2">
                 <button
@@ -334,6 +336,14 @@ export const DailyOverviewView: React.FC = () => {
                   className="px-5 py-2.5 bg-primary-container text-on-primary-container hover:bg-primary text-xs font-semibold uppercase tracking-wider rounded-md transition-colors shadow-sm active:scale-[0.98]"
                 >
                   Create First Task
+                </button>
+                <button
+                  type="button"
+                  onClick={openHelpModal}
+                  className="min-h-10 inline-flex items-center gap-1.5 rounded-md px-3 text-xs font-semibold text-secondary underline underline-offset-2 hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
+                >
+                  <CircleHelp className="w-3.5 h-3.5" aria-hidden="true" />
+                  How Planr works
                 </button>
               </div>
             </div>

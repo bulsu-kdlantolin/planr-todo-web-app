@@ -22,6 +22,7 @@ export const MobileBottomNav: React.FC = () => {
   const navTabs: Array<{
     id: ViewType | 'menu';
     label: string;
+    accessibleLabel?: string;
     icon: React.ReactNode;
     badge?: number;
     pulseDot?: boolean;
@@ -30,6 +31,7 @@ export const MobileBottomNav: React.FC = () => {
     {
       id: 'daily',
       label: 'Today',
+      accessibleLabel: 'Daily Overview',
       icon: <SunMedium className="w-5 h-5" aria-hidden="true" />,
       onClick: () => {
         setActiveView('daily');
@@ -59,6 +61,7 @@ export const MobileBottomNav: React.FC = () => {
     {
       id: 'focus',
       label: 'Focus',
+      accessibleLabel: 'Focus Timer',
       icon: <Timer className="w-5 h-5" aria-hidden="true" />,
       pulseDot: isTimerRunning,
       onClick: () => {
@@ -89,7 +92,7 @@ export const MobileBottomNav: React.FC = () => {
             type="button"
             onClick={tab.onClick}
             aria-current={isActive ? 'page' : undefined}
-            aria-label={tab.badge ? `${tab.label} (${tab.badge} active)` : tab.label}
+            aria-label={`${tab.accessibleLabel || tab.label}${tab.badge ? ` (${tab.badge} active)` : ''}`}
             className={`min-h-[48px] min-w-[56px] flex flex-col items-center justify-center gap-1 rounded-xl transition-all cursor-pointer relative px-2 py-1 focus:outline-none focus:ring-2 focus:ring-primary-container ${
               isActive
                 ? 'text-primary-container font-semibold'
@@ -102,7 +105,7 @@ export const MobileBottomNav: React.FC = () => {
               {typeof tab.badge === 'number' && tab.badge > 0 && (
                 <span
                   aria-hidden="true"
-                  className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-primary-container text-on-primary-container text-[10px] font-bold flex items-center justify-center border border-surface-lowest"
+                  className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-primary-container text-on-primary-container text-[11px] font-bold flex items-center justify-center border border-surface-lowest"
                 >
                   {tab.badge > 99 ? '99+' : tab.badge}
                 </span>
@@ -116,7 +119,7 @@ export const MobileBottomNav: React.FC = () => {
               )}
             </div>
 
-            <span className="text-[10px] tracking-tight leading-none font-sans">
+            <span className="text-[11px] tracking-tight leading-none font-sans">
               {tab.label}
             </span>
           </button>

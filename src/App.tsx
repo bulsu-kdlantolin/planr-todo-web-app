@@ -15,6 +15,7 @@ import { ShortcutsModal } from './components/modals/ShortcutsModal';
 import { FirstSessionTourModal } from './components/modals/FirstSessionTourModal';
 import { CommandPaletteModal } from './components/modals/CommandPaletteModal';
 import { EveningWrapUpModal } from './components/modals/EveningWrapUpModal';
+import { HelpGuideModal } from './components/modals/HelpGuideModal';
 
 // Code-split / lazy-loaded views for optimized initial chunk size
 const LandingView = lazy(() => import('./views/LandingView').then((m) => ({ default: m.LandingView })));
@@ -171,6 +172,7 @@ export const App: React.FC = () => {
       <FirstSessionTourModal />
       <CommandPaletteModal />
       <EveningWrapUpModal />
+      <HelpGuideModal />
 
       {/* Toast Notification Container */}
       <ToastContainer />

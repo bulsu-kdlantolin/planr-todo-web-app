@@ -47,7 +47,7 @@ export const WeeklyAnalytics: React.FC<WeeklyAnalyticsProps> = ({
         <div className="flex items-center gap-2">
           <TrendingUp className="w-5 h-5 text-tertiary" aria-hidden="true" />
           <div>
-            <h3 className="font-serif text-lg font-semibold text-on-surface">Weekly Summary</h3>
+            <h2 className="font-serif text-lg font-semibold text-on-surface">Weekly Summary</h2>
             <p className="text-xs text-secondary">Focus time and completed tasks over the last 7 days</p>
           </div>
         </div>
@@ -81,7 +81,7 @@ export const WeeklyAnalytics: React.FC<WeeklyAnalyticsProps> = ({
               aria-label={`${day.dateStr}: ${day.focusMins} minutes focus, ${day.completedTasks} tasks completed`}
               className="flex flex-col items-center gap-2 h-full justify-end group"
             >
-              <div className="text-[10px] font-semibold text-secondary opacity-0 group-hover:opacity-100 transition-opacity">
+              <div className="text-[11px] font-semibold text-secondary opacity-0 group-hover:opacity-100 transition-opacity">
                 {day.focusMins}m
               </div>
               <div className="w-full max-w-[28px] bg-surface-low rounded-t flex flex-col justify-end overflow-hidden h-20">

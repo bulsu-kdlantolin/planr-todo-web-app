@@ -21,6 +21,9 @@ interface TaskCardProps {
   onEdit?: (task: Task) => void;
   onDelete?: (id: string) => void;
   onView?: (task: Task) => void;
+  selectable?: boolean;
+  selected?: boolean;
+  onSelect?: (id: string, selected: boolean) => void;
   compact?: boolean;
 }
 
@@ -31,6 +34,9 @@ const TaskCardComponent: React.FC<TaskCardProps> = ({
   onEdit,
   onDelete,
   onView,
+  selectable = false,
+  selected = false,
+  onSelect,
   compact = false
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
@@ -64,6 +70,16 @@ const TaskCardComponent: React.FC<TaskCardProps> = ({
       }`}
     >
       <div className="flex items-start gap-3.5">
+        {selectable && (
+          <input
+            type="checkbox"
+            checked={selected}
+            onChange={(event) => onSelect?.(task.id, event.target.checked)}
+            aria-label={`Select task ${task.title} for bulk actions`}
+            className="mt-0.5 h-6 w-6 flex-shrink-0 rounded border-outline-variant text-primary focus-visible:ring-2 focus-visible:ring-primary-container cursor-pointer"
+          />
+        )}
+
         {/* Custom Accessible Checkbox with Spring Bounce */}
         <button
           type="button"
@@ -86,7 +102,7 @@ const TaskCardComponent: React.FC<TaskCardProps> = ({
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1.5 flex-wrap">
             <span
-              className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1 shadow-xs ${priorityMeta.badgeClass}`}
+              className={`text-[11px] uppercase font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1 shadow-xs ${priorityMeta.badgeClass}`}
               aria-label={priorityMeta.ariaLabel}
               title={`${priorityMeta.label} Priority - ${priorityMeta.description}`}
             >
@@ -115,7 +131,7 @@ const TaskCardComponent: React.FC<TaskCardProps> = ({
 
             {task.repeat && task.repeat !== 'Once' && (
               <span
-                className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-primary-container/20 text-on-primary-container font-medium"
+                className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-primary-container/20 text-on-primary-container font-medium"
                 title={`Repeats ${task.repeat}`}
                 aria-label={`Repeats ${task.repeat}`}
               >

@@ -20,7 +20,8 @@ import {
   Sunrise,
   Calendar,
   Sparkles,
-  Volume2
+  Volume2,
+  CircleHelp
 } from 'lucide-react';
 
 export const RemindersView: React.FC = () => {
@@ -35,6 +36,7 @@ export const RemindersView: React.FC = () => {
 
   const openReminderModal = useUIStore((state) => state.openReminderModal);
   const showToast = useUIStore((state) => state.showToast);
+  const openHelpModal = useUIStore((state) => state.openHelpModal);
 
   const filteredReminders = useMemo(() => {
     return reminders.filter((r) => {
@@ -135,11 +137,10 @@ export const RemindersView: React.FC = () => {
         {/* Main Reminders Column (8 cols) */}
         <div className="lg:col-span-8 space-y-5">
           {/* Standardized Filter Tabs */}
-          <div className="flex items-center gap-1.5 border-b border-outline-subtle pb-1.5 overflow-x-auto scrollbar-none" role="tablist" aria-label="Reminder filters">
+          <div className="flex items-center gap-1.5 border-b border-outline-subtle pb-1.5 overflow-x-auto scrollbar-none" role="group" aria-label="Filter reminders">
             <button
               type="button"
-              role="tab"
-              aria-selected={filter === 'active'}
+              aria-pressed={filter === 'active'}
               onClick={() => setFilter('active')}
               className={`px-3.5 py-2 min-h-[38px] rounded-md text-xs font-medium whitespace-nowrap transition-colors cursor-pointer flex items-center justify-center ${
                 filter === 'active'
@@ -151,8 +152,7 @@ export const RemindersView: React.FC = () => {
             </button>
             <button
               type="button"
-              role="tab"
-              aria-selected={filter === 'completed'}
+              aria-pressed={filter === 'completed'}
               onClick={() => setFilter('completed')}
               className={`px-3.5 py-2 min-h-[38px] rounded-md text-xs font-medium whitespace-nowrap transition-colors cursor-pointer flex items-center justify-center ${
                 filter === 'completed'
@@ -164,8 +164,7 @@ export const RemindersView: React.FC = () => {
             </button>
             <button
               type="button"
-              role="tab"
-              aria-selected={filter === 'all'}
+              aria-pressed={filter === 'all'}
               onClick={() => setFilter('all')}
               className={`px-3.5 py-2 min-h-[38px] rounded-md text-xs font-medium whitespace-nowrap transition-colors cursor-pointer flex items-center justify-center ${
                 filter === 'all'
@@ -181,11 +180,15 @@ export const RemindersView: React.FC = () => {
           {filteredReminders.length === 0 ? (
             <div className="bg-surface-low border border-dashed border-outline-variant rounded-xl p-12 text-center space-y-3 shadow-xs">
               <BellOff className="w-8 h-8 text-secondary mx-auto opacity-50" aria-hidden="true" />
-              <h3 className="font-serif text-lg font-medium text-on-surface">No reminders found</h3>
+              <h2 className="font-serif text-lg font-medium text-on-surface">No reminders found</h2>
               <p className="text-xs text-secondary max-w-sm mx-auto font-sans leading-relaxed">
-                {filter === 'active'
-                  ? 'You have completed all active reminders.'
-                  : 'No reminders in this view.'}
+                {filter === 'active' && reminders.length === 0
+                  ? 'Create a reminder to keep an important moment on your radar.'
+                  : filter === 'active'
+                    ? 'All your reminders are complete. You can add another whenever you need one.'
+                    : filter === 'completed'
+                      ? 'Completed reminders will appear here.'
+                      : 'No reminders match this view.'}
               </p>
               <button
                 type="button"
@@ -194,9 +197,18 @@ export const RemindersView: React.FC = () => {
               >
                 Create Reminder
               </button>
+              <button
+                type="button"
+                onClick={openHelpModal}
+                className="min-h-10 inline-flex items-center gap-1.5 rounded-md px-3 text-xs font-semibold text-secondary underline underline-offset-2 hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
+              >
+                <CircleHelp className="w-3.5 h-3.5" aria-hidden="true" />
+                How reminders work
+              </button>
             </div>
           ) : (
             <div className="space-y-3">
+                <h2 className="sr-only">Reminder list</h2>
               {filteredReminders.map((reminder) => {
                 const formattedTime = formatTimeDisplay(reminder.time, timeFormat);
                 return (
@@ -230,13 +242,13 @@ export const RemindersView: React.FC = () => {
                             onClick={() => audioManager.playReminderSound(reminder.soundOption || 'chime')}
                             title={`Preview ${reminder.soundOption || 'chime'} sound`}
                             aria-label={`Preview ${reminder.soundOption || 'chime'} sound for ${reminder.title}`}
-                            className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-primary-container/15 hover:bg-primary-container/25 text-primary-container border border-primary-container/30 font-sans font-medium transition-colors cursor-pointer"
+                            className="flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-primary-container/15 hover:bg-primary-container/25 text-primary-container border border-primary-container/30 font-sans font-medium transition-colors cursor-pointer"
                           >
                             <Volume2 className="w-3 h-3" aria-hidden="true" />
                             <span className="capitalize">{reminder.soundOption || 'chime'}</span>
                           </button>
                         )}
-                        <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-surface-low text-secondary border border-outline-subtle font-sans font-medium">
+                          <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-surface-low text-secondary border border-outline-subtle font-sans font-medium">
                           {reminder.repeat}
                         </span>
                       </div>
@@ -307,7 +319,7 @@ export const RemindersView: React.FC = () => {
               <div className="flex items-center justify-between border-b border-outline-subtle pb-2.5 gap-3">
                 <div className="flex items-center gap-2 min-w-0 flex-1">
                   <Clock className="w-4 h-4 text-primary flex-shrink-0" aria-hidden="true" />
-                  <h3 className="font-serif text-sm font-semibold text-on-surface truncate">Next Reminder</h3>
+                  <h2 className="font-serif text-sm font-semibold text-on-surface truncate">Next Reminder</h2>
                 </div>
                 <span className="text-xs font-bold text-primary-container font-sans flex-shrink-0">
                   {formatTimeDisplay(nextReminder.time, timeFormat)}
@@ -315,7 +327,7 @@ export const RemindersView: React.FC = () => {
               </div>
 
               <div>
-                <h4 className="font-serif text-base font-semibold text-on-surface break-words">{nextReminder.title}</h4>
+                <h3 className="font-serif text-base font-semibold text-on-surface break-words">{nextReminder.title}</h3>
                 {nextReminder.description && (
                   <p className="text-xs text-secondary mt-1 line-clamp-2">{nextReminder.description}</p>
                 )}
@@ -332,7 +344,7 @@ export const RemindersView: React.FC = () => {
           <div className="bg-surface-lowest border border-outline-variant rounded-xl p-5 shadow-card space-y-3.5">
             <div className="flex items-center gap-2 border-b border-outline-subtle pb-2.5">
               <Sparkles className="w-4 h-4 text-tertiary" aria-hidden="true" />
-              <h3 className="font-serif text-sm font-semibold text-on-surface">By Time of Day</h3>
+              <h2 className="font-serif text-sm font-semibold text-on-surface">By Time of Day</h2>
             </div>
 
             <div className="space-y-2">
@@ -357,13 +369,13 @@ export const RemindersView: React.FC = () => {
           <div className="bg-surface-lowest border border-outline-variant rounded-xl p-5 shadow-card space-y-3">
             <div className="flex items-center gap-2 border-b border-outline-subtle pb-2.5">
               <Calendar className="w-4 h-4 text-tertiary" aria-hidden="true" />
-              <h3 className="font-serif text-sm font-semibold text-on-surface">Repeat Frequency</h3>
+              <h2 className="font-serif text-sm font-semibold text-on-surface">Repeat Frequency</h2>
             </div>
 
             <div className="grid grid-cols-2 gap-2 text-xs font-sans">
               {recurrenceDistribution.map(({ repeat, count }) => (
                 <div key={repeat} className="p-2.5 bg-surface-low rounded-lg border border-outline-subtle">
-                  <span className="text-[10px] uppercase font-bold tracking-wider text-secondary block">
+                  <span className="text-[11px] uppercase font-bold tracking-wider text-secondary block">
                     {repeat}
                   </span>
                   <span className="font-serif text-base font-bold text-on-surface">{count}</span>

@@ -19,6 +19,7 @@ interface UIState {
   intentionModalOpen: boolean;
   profileModalOpen: boolean;
   shortcutsModalOpen: boolean;
+  helpModalOpen: boolean;
   firstSessionTourOpen: boolean;
   commandPaletteOpen: boolean;
   eveningWrapUpModalOpen: boolean;
@@ -44,6 +45,8 @@ interface UIState {
   closeProfileModal: () => void;
   openShortcutsModal: () => void;
   closeShortcutsModal: () => void;
+  openHelpModal: () => void;
+  closeHelpModal: () => void;
   openFirstSessionTour: () => void;
   closeFirstSessionTour: () => void;
   openCommandPalette: () => void;
@@ -79,6 +82,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   intentionModalOpen: false,
   profileModalOpen: false,
   shortcutsModalOpen: false,
+  helpModalOpen: false,
   firstSessionTourOpen: false,
   commandPaletteOpen: false,
   eveningWrapUpModalOpen: false,
@@ -133,6 +137,8 @@ export const useUIStore = create<UIState>((set, get) => ({
 
   openShortcutsModal: () => set({ shortcutsModalOpen: true }),
   closeShortcutsModal: () => set({ shortcutsModalOpen: false }),
+  openHelpModal: () => set({ helpModalOpen: true }),
+  closeHelpModal: () => set({ helpModalOpen: false }),
 
   openFirstSessionTour: () => set({ firstSessionTourOpen: true }),
   closeFirstSessionTour: () => set({ firstSessionTourOpen: false }),

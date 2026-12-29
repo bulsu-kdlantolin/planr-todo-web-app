@@ -22,7 +22,10 @@ import {
   Command,
   CheckCircle2,
   List,
-  Calendar
+  Calendar,
+  CircleHelp,
+  CalendarClock,
+  Trash2
 } from 'lucide-react';
 
 export const TasksView: React.FC = () => {
@@ -43,6 +46,7 @@ export const TasksView: React.FC = () => {
   const openViewTaskModal = useUIStore((state) => state.openViewTaskModal);
   const setActiveView = useUIStore((state) => state.setActiveView);
   const showToast = useUIStore((state) => state.showToast);
+  const openHelpModal = useUIStore((state) => state.openHelpModal);
 
   const deferredSearch = useDeferredValue(searchQuery);
 
@@ -89,6 +93,10 @@ export const TasksView: React.FC = () => {
 
   const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
   const [taskToDelete, setTaskToDelete] = useState<Task | null>(null);
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedTaskIds, setSelectedTaskIds] = useState<string[]>([]);
+  const [selectedDueDate, setSelectedDueDate] = useState('');
+  const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
 
   const handleFocusTask = (taskId: string) => {
     setSelectedTaskId(taskId);
@@ -119,6 +127,69 @@ export const TasksView: React.FC = () => {
     if (deleted) {
       showToast(`Task "${deleted.title}" deleted`, 'info', 'Undo', () => {
         useTaskStore.getState().restoreTask(deleted);
+      });
+    }
+  };
+
+  const handleSelectTask = (taskId: string, selected: boolean) => {
+    setSelectedTaskIds((current) =>
+      selected
+        ? current.includes(taskId) ? current : [...current, taskId]
+        : current.filter((id) => id !== taskId)
+    );
+  };
+
+  const handleSelectVisibleTasks = () => {
+    setSelectedTaskIds((current) => {
+      const visibleIds = sortedTasks.map((task) => task.id);
+      const allSelected = visibleIds.length > 0 && visibleIds.every((id) => current.includes(id));
+      return allSelected
+        ? current.filter((id) => !visibleIds.includes(id))
+        : [...new Set([...current, ...visibleIds])];
+    });
+  };
+
+  const exitSelectionMode = () => {
+    setSelectionMode(false);
+    setSelectedTaskIds([]);
+    setSelectedDueDate('');
+  };
+
+  const handleCompleteSelected = async () => {
+    const incompleteTasks = tasks.filter((task) => selectedTaskIds.includes(task.id) && !task.completed);
+    await Promise.all(incompleteTasks.map((task) => toggleTask(task.id)));
+    showToast(`${incompleteTasks.length} ${incompleteTasks.length === 1 ? 'task' : 'tasks'} completed`, 'success');
+    exitSelectionMode();
+  };
+
+  const handleRescheduleSelected = async () => {
+    if (!selectedDueDate) {
+      showToast('Choose a date to reschedule these tasks', 'info');
+      return;
+    }
+    if (selectedDueDate < getTodayDateString()) {
+      showToast('Choose today or a future date', 'error');
+      return;
+    }
+    const selectedTasks = tasks.filter((task) => selectedTaskIds.includes(task.id) && !task.completed);
+    if (selectedTasks.length === 0) {
+      showToast('Select at least one active task to reschedule', 'info');
+      return;
+    }
+    await Promise.all(selectedTasks.map((task) => updateTask(task.id, { dueDate: selectedDueDate })));
+    showToast(`${selectedTasks.length} ${selectedTasks.length === 1 ? 'task' : 'tasks'} moved to ${selectedDueDate}`, 'success');
+    exitSelectionMode();
+  };
+
+  const handleDeleteSelected = async () => {
+    const deletedTasks = (await Promise.all(selectedTaskIds.map((id) => deleteTask(id)))).filter(
+      (task): task is Task => task !== null
+    );
+    setShowBulkDeleteConfirm(false);
+    exitSelectionMode();
+    if (deletedTasks.length > 0) {
+      showToast(`${deletedTasks.length} ${deletedTasks.length === 1 ? 'task' : 'tasks'} deleted`, 'info', 'Undo', () => {
+        deletedTasks.forEach((task) => void useTaskStore.getState().restoreTask(task));
       });
     }
   };
@@ -177,7 +248,10 @@ export const TasksView: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => setViewMode('calendar')}
+              onClick={() => {
+                setViewMode('calendar');
+                exitSelectionMode();
+              }}
               aria-pressed={viewMode === 'calendar'}
               className={`flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-md text-xs font-medium transition-colors cursor-pointer ${
                 viewMode === 'calendar'
@@ -238,7 +312,10 @@ export const TasksView: React.FC = () => {
                 <input
                   type="text"
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setSelectedTaskIds([]);
+                  }}
                   placeholder="Search tasks, tags, notes..."
                   aria-label="Search tasks"
                   className="w-full pl-10 pr-4 py-2.5 bg-surface-low border border-outline-variant rounded-md text-xs text-on-surface focus:border-primary-container focus:outline-none placeholder:text-secondary shadow-card"
@@ -262,14 +339,16 @@ export const TasksView: React.FC = () => {
             </div>
 
             {/* Filter Navigation Tabs */}
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1.5 border-b border-outline-subtle scrollbar-none" role="tablist" aria-label="Task filters">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1.5 border-b border-outline-subtle scrollbar-none" role="group" aria-label="Filter tasks">
               {filterTabs.map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
-                  role="tab"
-                  aria-selected={filter === tab.id}
-                  onClick={() => setFilter(tab.id)}
+                  aria-pressed={filter === tab.id}
+                  onClick={() => {
+                    setFilter(tab.id);
+                    setSelectedTaskIds([]);
+                  }}
                   className={`px-3.5 py-2 min-h-[38px] rounded-md text-xs font-medium whitespace-nowrap transition-colors cursor-pointer flex items-center justify-center ${
                     filter === tab.id
                       ? 'bg-surface-low text-on-surface font-semibold shadow-card border border-outline-variant'
@@ -281,15 +360,79 @@ export const TasksView: React.FC = () => {
               ))}
             </div>
 
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                aria-pressed={selectionMode}
+                onClick={() => selectionMode ? exitSelectionMode() : setSelectionMode(true)}
+                className="min-h-10 rounded-md border border-outline-variant bg-surface-low px-3.5 text-xs font-semibold text-secondary transition-colors hover:bg-surface-container hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
+              >
+                {selectionMode ? 'Cancel selection' : 'Select tasks'}
+              </button>
+              {selectionMode && (
+                <div role="group" className="flex flex-wrap items-center gap-2" aria-label="Bulk task actions">
+                  <span className="text-xs font-semibold text-secondary" aria-live="polite">
+                    {selectedTaskIds.length} selected
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleSelectVisibleTasks}
+                    className="min-h-10 rounded-md px-2 text-xs font-semibold text-primary underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
+                  >
+                    {sortedTasks.length > 0 && sortedTasks.every((task) => selectedTaskIds.includes(task.id))
+                      ? 'Clear visible'
+                      : 'Select visible'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCompleteSelected}
+                    disabled={!tasks.some((task) => selectedTaskIds.includes(task.id) && !task.completed)}
+                    className="min-h-10 rounded-md border border-outline-variant bg-surface-low px-3 text-xs font-semibold text-on-surface disabled:opacity-50"
+                  >
+                    Complete
+                  </button>
+                  <label className="flex min-h-10 items-center gap-2 rounded-md border border-outline-variant bg-surface-low px-2 text-xs text-secondary">
+                    <span className="sr-only">Move selected active tasks to date</span>
+                    <CalendarClock className="h-4 w-4" aria-hidden="true" />
+                    <input
+                      type="date"
+                      value={selectedDueDate}
+                      min={getTodayDateString()}
+                      onChange={(event) => setSelectedDueDate(event.target.value)}
+                      aria-label="Date for selected active tasks"
+                      className="min-h-9 max-w-[145px] bg-transparent text-xs text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleRescheduleSelected}
+                    disabled={!tasks.some((task) => selectedTaskIds.includes(task.id) && !task.completed) || !selectedDueDate}
+                    className="min-h-10 rounded-md border border-outline-variant bg-surface-low px-3 text-xs font-semibold text-on-surface disabled:opacity-50"
+                  >
+                    Reschedule
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowBulkDeleteConfirm(true)}
+                    disabled={selectedTaskIds.length === 0}
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-error/30 bg-error/5 px-3 text-xs font-semibold text-error disabled:opacity-50"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    Delete
+                  </button>
+                </div>
+              )}
+            </div>
+
             {/* Task List Items */}
             {sortedTasks.length === 0 ? (
               <div className="bg-surface-low border border-dashed border-outline-variant rounded-xl p-12 text-center space-y-3 shadow-xs">
                 <CheckSquare className="w-8 h-8 text-secondary mx-auto opacity-50" aria-hidden="true" />
-                <h3 className="font-serif text-lg font-medium text-on-surface">No tasks found</h3>
+                <h2 className="font-serif text-lg font-medium text-on-surface">No tasks found</h2>
                 <p className="text-xs text-secondary max-w-sm mx-auto font-sans leading-relaxed">
                   {searchQuery
                     ? `No tasks matching "${searchQuery}". Clear your search to see all tasks.`
-                    : 'No tasks here yet. Use the quick add bar above or click New Task to get started.'}
+                    : 'No tasks here yet. Use quick add or choose New Task to begin.'}
                 </p>
                 <div className="flex items-center justify-center gap-2 pt-2">
                   {searchQuery && (
@@ -308,10 +451,19 @@ export const TasksView: React.FC = () => {
                   >
                     Create Task
                   </button>
+                  <button
+                    type="button"
+                    onClick={openHelpModal}
+                    className="min-h-10 inline-flex items-center gap-1.5 rounded-md px-3 text-xs font-semibold text-secondary underline underline-offset-2 hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
+                  >
+                    <CircleHelp className="w-3.5 h-3.5" aria-hidden="true" />
+                    How tasks work
+                  </button>
                 </div>
               </div>
             ) : (
               <div className="space-y-3">
+                <h2 className="sr-only">Task list</h2>
                 {sortedTasks.map((task) => (
                   <TaskCard
                     key={task.id}
@@ -321,6 +473,9 @@ export const TasksView: React.FC = () => {
                     onEdit={(t) => openTaskModal(t)}
                     onDelete={handleRequestDeleteTask}
                     onView={(t) => openViewTaskModal(t)}
+                    selectable={selectionMode}
+                    selected={selectedTaskIds.includes(task.id)}
+                    onSelect={handleSelectTask}
                   />
                 ))}
               </div>
@@ -334,7 +489,7 @@ export const TasksView: React.FC = () => {
               <div className="flex items-center justify-between border-b border-outline-subtle pb-3">
                 <div className="flex items-center gap-2">
                   <PieChart className="w-4 h-4 text-tertiary" aria-hidden="true" />
-                  <h3 className="font-serif text-sm font-semibold text-on-surface">Progress Summary</h3>
+                  <h2 className="font-serif text-sm font-semibold text-on-surface">Progress Summary</h2>
                 </div>
                 <span className="text-xs font-bold text-primary font-sans">{completionRate}% Done</span>
               </div>
@@ -355,7 +510,7 @@ export const TasksView: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3 pt-2 border-t border-outline-subtle">
                 <div className="p-3 bg-surface-low rounded-lg">
-                  <span className="text-[10px] uppercase font-bold tracking-wider text-secondary block font-sans">
+                  <span className="text-[11px] uppercase font-bold tracking-wider text-secondary block font-sans">
                     Est. Focus
                   </span>
                   <span className="font-serif text-lg font-bold text-on-surface">
@@ -365,7 +520,7 @@ export const TasksView: React.FC = () => {
                   </span>
                 </div>
                 <div className="p-3 bg-surface-low rounded-lg">
-                  <span className="text-[10px] uppercase font-bold tracking-wider text-secondary block font-sans">
+                  <span className="text-[11px] uppercase font-bold tracking-wider text-secondary block font-sans">
                     Urgent & High
                   </span>
                   <span className="font-serif text-lg font-bold text-red-600 dark:text-red-400">
@@ -379,7 +534,7 @@ export const TasksView: React.FC = () => {
             <div className="bg-surface-lowest border border-outline-variant rounded-xl p-5 shadow-card space-y-3.5">
               <div className="flex items-center gap-2 border-b border-outline-subtle pb-2.5">
                 <Tag className="w-4 h-4 text-tertiary" aria-hidden="true" />
-                <h3 className="font-serif text-sm font-semibold text-on-surface">Categories</h3>
+                <h2 className="font-serif text-sm font-semibold text-on-surface">Categories</h2>
               </div>
 
               <div className="space-y-1.5">
@@ -389,7 +544,10 @@ export const TasksView: React.FC = () => {
                     <button
                       key={category}
                       type="button"
-                      onClick={() => setFilter(isActive ? 'all' : (category.toLowerCase() as TaskFilterType))}
+                      onClick={() => {
+                        setFilter(isActive ? 'all' : (category.toLowerCase() as TaskFilterType));
+                        setSelectedTaskIds([]);
+                      }}
                       className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition-all cursor-pointer ${
                         isActive
                           ? 'bg-primary-container text-on-primary-container font-semibold shadow-xs'
@@ -398,7 +556,7 @@ export const TasksView: React.FC = () => {
                     >
                       <span className="font-medium">{category}</span>
                       <span
-                        className={`text-[10px] px-2 py-0.5 rounded-full font-sans ${
+                        className={`text-[11px] px-2 py-0.5 rounded-full font-sans ${
                           isActive
                             ? 'bg-primary/20 text-on-primary-container'
                             : 'bg-surface-container text-secondary'
@@ -416,7 +574,7 @@ export const TasksView: React.FC = () => {
             <div className="bg-surface-lowest border border-outline-variant rounded-xl p-5 shadow-card space-y-3">
               <div className="flex items-center gap-2 border-b border-outline-subtle pb-2.5">
                 <Flame className="w-4 h-4 text-orange-500" aria-hidden="true" />
-                <h3 className="font-serif text-sm font-semibold text-on-surface">Priority Breakdown</h3>
+                <h2 className="font-serif text-sm font-semibold text-on-surface">Priority Breakdown</h2>
               </div>
 
               <div className="grid grid-cols-2 gap-2 text-xs">
@@ -450,6 +608,16 @@ export const TasksView: React.FC = () => {
         description={`Are you sure you want to delete "${taskToDelete?.title}"? This action can still be undone from the notification banner.`}
         confirmText="Delete"
         cancelText="Cancel"
+        isDestructive
+      />
+      <ConfirmModal
+        isOpen={showBulkDeleteConfirm}
+        onClose={() => setShowBulkDeleteConfirm(false)}
+        onConfirm={handleDeleteSelected}
+        title={`Delete ${selectedTaskIds.length} selected ${selectedTaskIds.length === 1 ? 'task' : 'tasks'}?`}
+        description="This removes the selected tasks from your list. You can restore them from the Undo notification after deletion."
+        confirmText="Delete selected"
+        cancelText="Keep tasks"
         isDestructive
       />
     </div>

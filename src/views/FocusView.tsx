@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useTimerStore, AmbientType } from '../store/useTimerStore';
 import { useTaskStore } from '../store/useTaskStore';
+import { useUIStore } from '../store/useUIStore';
 import { FocusTimerClock } from '../components/focus/FocusTimerClock';
 import { Select, SelectOption } from '../components/common/Select';
 import { audioManager } from '../utils/audio';
@@ -15,7 +16,8 @@ import {
   Flame,
   Clock,
   Sparkles,
-  ListTodo
+  ListTodo,
+  CircleHelp
 } from 'lucide-react';
 
 export const FocusView: React.FC = () => {
@@ -32,6 +34,7 @@ export const FocusView: React.FC = () => {
   const setAmbientType = useTimerStore((state) => state.setAmbientType);
   const toggleTimer = useTimerStore((state) => state.toggleTimer);
   const resetTimer = useTimerStore((state) => state.resetTimer);
+  const openHelpModal = useUIStore((state) => state.openHelpModal);
 
   const [customHours, setCustomHours] = useState(() => {
     if (currentPreset === 'custom' && durationSec > 0) {
@@ -364,10 +367,10 @@ export const FocusView: React.FC = () => {
             <div className="flex items-center justify-between border-b border-outline-subtle pb-2.5">
               <div className="flex items-center gap-2">
                 <Target className="w-4 h-4 text-primary" aria-hidden="true" />
-                <h3 className="font-serif text-sm font-semibold text-on-surface">Target Task</h3>
+                <h2 className="font-serif text-sm font-semibold text-on-surface">Target Task</h2>
               </div>
               {selectedTask && (
-                <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-surface-low text-secondary border border-outline-subtle">
+                <span className="text-[11px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-surface-low text-secondary border border-outline-subtle">
                   {selectedTask.category}
                 </span>
               )}
@@ -387,7 +390,7 @@ export const FocusView: React.FC = () => {
               <div className="space-y-3 pt-1">
                 <div className="p-3 bg-surface-low rounded-lg border border-outline-subtle space-y-2">
                   <div className="flex items-start justify-between gap-2">
-                    <h4 className="font-serif text-sm font-semibold text-on-surface">{selectedTask.title}</h4>
+                    <h3 className="font-serif text-sm font-semibold text-on-surface">{selectedTask.title}</h3>
                     <button
                       type="button"
                       onClick={() => toggleTask(selectedTask.id)}
@@ -404,7 +407,7 @@ export const FocusView: React.FC = () => {
                 {/* Interactive Subtasks list if any */}
                 {selectedTask.subtasks && selectedTask.subtasks.length > 0 && (
                   <div className="space-y-1.5 pt-1">
-                    <span className="text-[10px] uppercase font-bold tracking-wider text-secondary block font-sans">
+                    <span className="text-[11px] uppercase font-bold tracking-wider text-secondary block font-sans">
                       Checklist ({selectedTask.subtasks.filter((s) => s.completed).length}/{selectedTask.subtasks.length})
                     </span>
                     <div className="space-y-1 max-h-36 overflow-y-auto pr-1">
@@ -429,9 +432,19 @@ export const FocusView: React.FC = () => {
                 )}
               </div>
             ) : (
-              <p className="text-xs text-secondary font-sans leading-relaxed">
-                No task selected. Pick a task above or run an open focus block.
-              </p>
+              <div className="space-y-2">
+                <p className="text-xs text-secondary font-sans leading-relaxed">
+                  No task selected. Pick a task above or run an open focus block.
+                </p>
+                <button
+                  type="button"
+                  onClick={openHelpModal}
+                  className="min-h-10 inline-flex items-center gap-1.5 rounded-md px-2 text-xs font-semibold text-secondary underline underline-offset-2 hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
+                >
+                  <CircleHelp className="w-3.5 h-3.5" aria-hidden="true" />
+                  How focus sessions work
+                </button>
+              </div>
             )}
           </div>
 
@@ -439,7 +452,7 @@ export const FocusView: React.FC = () => {
           <div className="bg-surface-lowest border border-outline-variant rounded-xl p-5 shadow-card space-y-3.5">
             <div className="flex items-center gap-2 border-b border-outline-subtle pb-2.5">
               <Headphones className="w-4 h-4 text-tertiary" aria-hidden="true" />
-              <h3 className="font-serif text-sm font-semibold text-on-surface">Soundscapes</h3>
+              <h2 className="font-serif text-sm font-semibold text-on-surface">Soundscapes</h2>
             </div>
 
             {/* Ambient Sound Buttons Grid */}
@@ -474,12 +487,12 @@ export const FocusView: React.FC = () => {
           <div className="bg-surface-lowest border border-outline-variant rounded-xl p-5 shadow-card space-y-3">
             <div className="flex items-center gap-2 border-b border-outline-subtle pb-2.5">
               <Sparkles className="w-4 h-4 text-tertiary" aria-hidden="true" />
-              <h3 className="font-serif text-sm font-semibold text-on-surface">Today's Focus Summary</h3>
+              <h2 className="font-serif text-sm font-semibold text-on-surface">Today's Focus Summary</h2>
             </div>
 
             <div className="grid grid-cols-2 gap-3 font-sans">
               <div className="p-3 bg-surface-low rounded-lg border border-outline-subtle">
-                <span className="text-[10px] uppercase font-bold tracking-wider text-secondary block">
+                <span className="text-[11px] uppercase font-bold tracking-wider text-secondary block">
                   Focus Time
                 </span>
                 <span className="font-serif text-xl font-bold text-on-surface">
@@ -489,7 +502,7 @@ export const FocusView: React.FC = () => {
                 </span>
               </div>
               <div className="p-3 bg-surface-low rounded-lg border border-outline-subtle">
-                <span className="text-[10px] uppercase font-bold tracking-wider text-secondary block">
+                <span className="text-[11px] uppercase font-bold tracking-wider text-secondary block">
                   Completed
                 </span>
                 <span className="font-serif text-xl font-bold text-primary">

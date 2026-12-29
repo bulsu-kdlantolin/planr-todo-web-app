@@ -18,7 +18,8 @@ import {
   Play,
   Pause,
   Keyboard,
-  Maximize2
+  Maximize2,
+  CircleHelp
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -38,6 +39,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, setMobileOpen }) =
   const activeView = useUIStore((state) => state.activeView);
   const setActiveView = useUIStore((state) => state.setActiveView);
   const openShortcutsModal = useUIStore((state) => state.openShortcutsModal);
+  const openHelpModal = useUIStore((state) => state.openHelpModal);
   const fullScreenMode = useUIStore((state) => state.fullScreenMode);
   const toggleFullScreenMode = useUIStore((state) => state.toggleFullScreenMode);
 
@@ -163,7 +165,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, setMobileOpen }) =
                 onClick={() => handleNavClick('focus')}
               >
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[10px] uppercase font-bold tracking-wider text-secondary">
+                  <span className="text-[11px] uppercase font-bold tracking-wider text-secondary">
                     {ambientType !== 'none' ? `${ambientType} 🎧` : 'Focus'}
                   </span>
                 </div>
@@ -187,6 +189,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, setMobileOpen }) =
             </div>
           </div>
         )}
+
+        {/* Help, full screen mode, and shortcut actions */}
+        <button
+          type="button"
+          onClick={openHelpModal}
+          className="mx-2 mb-2 flex min-h-10 items-center gap-2 rounded-md px-2 text-xs font-medium text-secondary transition-colors hover:bg-surface-low hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
+        >
+          <CircleHelp className="w-4 h-4 text-tertiary" aria-hidden="true" />
+          <span>Help & guidance</span>
+        </button>
 
         {/* Full Screen Mode & Shortcuts Triggers */}
         <div className="px-2 pt-2 border-t border-outline-subtle mb-3 flex items-center justify-between">
@@ -214,26 +226,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, setMobileOpen }) =
 
         {/* User Profile & Settings Link */}
         <div className="px-2 pt-3 border-t border-outline-subtle space-y-2">
-          <div
-            role="button"
-            tabIndex={0}
+          <button
+            type="button"
             aria-label={`Profile and settings: ${user.name || (user.isLoggedIn ? 'User' : 'Guest')}`}
-            className="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0 hover:opacity-80 transition-opacity p-1.5 rounded-lg hover:bg-surface-low/60"
+            className="flex w-full items-center gap-2.5 cursor-pointer min-w-0 text-left hover:opacity-80 transition-opacity p-1.5 rounded-lg hover:bg-surface-low/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
             onClick={() => {
               if (user.isLoggedIn) {
                 handleNavClick('settings');
               } else {
                 handleNavClick('signin' as any);
-              }
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                if (user.isLoggedIn) {
-                  handleNavClick('settings');
-                } else {
-                  handleNavClick('signin' as any);
-                }
               }
             }}
           >
@@ -248,11 +249,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, setMobileOpen }) =
               <p className="text-xs font-semibold text-on-surface truncate leading-tight">
                 {user.name || (user.isLoggedIn ? 'User' : 'Guest / Sign In')}
               </p>
-              <p className="text-[10px] text-secondary truncate font-sans">
+              <p className="text-[11px] text-secondary truncate font-sans">
                 {user.title || (user.isLoggedIn ? 'Productivity User' : 'Click to Sign In')}
               </p>
             </div>
-          </div>
+          </button>
         </div>
       </aside>
     </>

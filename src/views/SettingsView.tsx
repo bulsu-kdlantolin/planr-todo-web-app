@@ -34,7 +34,8 @@ import {
   AlertCircle,
   Loader2,
   Mail,
-  Play
+  Play,
+  CircleHelp
 } from 'lucide-react';
 
 export const SettingsView: React.FC = () => {
@@ -46,6 +47,7 @@ export const SettingsView: React.FC = () => {
 
   const showToast = useUIStore((state) => state.showToast);
   const openShortcutsModal = useUIStore((state) => state.openShortcutsModal);
+  const openHelpModal = useUIStore((state) => state.openHelpModal);
   const setActiveView = useUIStore((state) => state.setActiveView);
 
   const { signOut, sendPasswordResetEmail, session } = useAuth();
@@ -55,6 +57,23 @@ export const SettingsView: React.FC = () => {
   const [termsModalOpen, setTermsModalOpen] = useState(false);
   const [importing, setImporting] = useState(false);
   const [notificationPerm, setNotificationPerm] = useState<NotificationPermission>('default');
+
+  const settingsSections = [
+    { label: 'Account', id: 'settings-account' },
+    ...(user.isLoggedIn ? [{ label: 'Security', id: 'settings-security' }] : []),
+    { label: 'Display', id: 'settings-display' },
+    { label: 'Shortcuts', id: 'settings-shortcuts' },
+    { label: 'Audio', id: 'settings-audio' },
+    { label: 'Focus', id: 'settings-focus' },
+    { label: 'Backups', id: 'settings-backups' }
+  ];
+
+  const scrollToSettingsSection = (id: string) => {
+    const section = document.getElementById(id);
+    if (!section) return;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    section.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+  };
 
   useEffect(() => {
     if (typeof window !== 'undefined' && 'Notification' in window) {
@@ -160,8 +179,29 @@ export const SettingsView: React.FC = () => {
         </p>
       </div>
 
+      <nav aria-label="Settings sections" className="flex flex-wrap items-center gap-2">
+        {settingsSections.map((section) => (
+          <button
+            key={section.id}
+            type="button"
+            onClick={() => scrollToSettingsSection(section.id)}
+            className="min-h-10 rounded-full border border-outline-variant bg-surface-low px-3.5 text-xs font-semibold text-secondary transition-colors hover:bg-surface-container hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
+          >
+            {section.label}
+          </button>
+        ))}
+        <button
+          type="button"
+          onClick={openHelpModal}
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-outline-variant bg-surface-low px-3.5 text-xs font-semibold text-primary transition-colors hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
+        >
+          <CircleHelp className="w-3.5 h-3.5" aria-hidden="true" />
+          Help
+        </button>
+      </nav>
+
       {/* User Profile & Auth Card */}
-      <div className="bg-surface-lowest border border-outline-variant rounded-xl p-6 shadow-card flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div id="settings-account" className="scroll-mt-5 bg-surface-lowest border border-outline-variant rounded-xl p-6 shadow-card flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <div className="w-14 h-14 rounded-full bg-surface-container flex items-center justify-center text-primary-container font-serif text-xl font-bold overflow-hidden border-2 border-outline-variant shadow-xs flex-shrink-0">
             {user.avatar ? (
@@ -172,9 +212,9 @@ export const SettingsView: React.FC = () => {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="font-serif text-lg font-semibold text-on-surface">{user.name || 'User'}</h3>
+              <h2 className="font-serif text-lg font-semibold text-on-surface">{user.name || 'User'}</h2>
               {user.isLoggedIn && (
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                   <CheckCircle2 className="w-3 h-3" /> Signed In
                 </span>
               )}
@@ -225,7 +265,7 @@ export const SettingsView: React.FC = () => {
 
       {/* Security & Password Card (For logged in users) */}
       {user.isLoggedIn && (
-        <div className="bg-surface-lowest border border-outline-variant rounded-xl p-6 shadow-card space-y-5">
+        <div id="settings-security" className="scroll-mt-5 bg-surface-lowest border border-outline-variant rounded-xl p-6 shadow-card space-y-5">
           <div className="flex items-center gap-2 border-b border-outline-subtle pb-3">
             <KeyRound className="w-5 h-5 text-primary" aria-hidden="true" />
             <h2 className="font-serif text-xl font-semibold text-on-surface">Security & Password</h2>
@@ -305,7 +345,7 @@ export const SettingsView: React.FC = () => {
       )}
 
       {/* Appearance & Time Format */}
-      <div className="bg-surface-lowest border border-outline-variant rounded-xl p-6 shadow-card space-y-6">
+      <div id="settings-display" className="scroll-mt-5 bg-surface-lowest border border-outline-variant rounded-xl p-6 shadow-card space-y-6">
         <h2 className="font-serif text-xl font-semibold text-on-surface border-b border-outline-subtle pb-3">
           Display & Time Format
         </h2>
@@ -362,13 +402,13 @@ export const SettingsView: React.FC = () => {
       </div>
 
       {/* Keyboard Shortcuts Customization Section */}
-      <div className="bg-surface-lowest border border-outline-variant rounded-xl p-6 shadow-card flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div id="settings-shortcuts" className="scroll-mt-5 bg-surface-lowest border border-outline-variant rounded-xl p-6 shadow-card flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <div className="w-10 h-10 rounded-lg bg-surface-low flex items-center justify-center text-primary-container">
             <Command className="w-5 h-5 text-tertiary" aria-hidden="true" />
           </div>
           <div>
-            <h3 className="font-serif text-lg font-semibold text-on-surface">Keyboard Shortcuts</h3>
+            <h2 className="font-serif text-lg font-semibold text-on-surface">Keyboard Shortcuts</h2>
             <p className="text-xs text-secondary">
               Customize and remap quick keys for navigation, task creation, and timer controls.
             </p>
@@ -385,7 +425,7 @@ export const SettingsView: React.FC = () => {
       </div>
 
       {/* Sounds & Audio Preferences */}
-      <div className="bg-surface-lowest border border-outline-variant rounded-xl p-6 shadow-card space-y-5">
+      <div id="settings-audio" className="scroll-mt-5 bg-surface-lowest border border-outline-variant rounded-xl p-6 shadow-card space-y-5">
         <div className="flex items-center justify-between border-b border-outline-subtle pb-3">
           <div className="flex items-center gap-2">
             <Volume2 className="w-5 h-5 text-tertiary" aria-hidden="true" />
@@ -441,11 +481,11 @@ export const SettingsView: React.FC = () => {
                 <div className="flex items-center gap-2">
                   <p className="text-xs font-semibold text-on-surface">Desktop Notifications</p>
                   {notificationPerm === 'granted' ? (
-                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                    <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                       Active
                     </span>
                   ) : notificationPerm === 'denied' ? (
-                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300">
+                    <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300">
                       Blocked in Browser
                     </span>
                   ) : null}
@@ -466,7 +506,7 @@ export const SettingsView: React.FC = () => {
       </div>
 
       {/* Focus & Timer Preferences */}
-      <div className="bg-surface-lowest border border-outline-variant rounded-xl p-6 shadow-card space-y-6">
+      <div id="settings-focus" className="scroll-mt-5 bg-surface-lowest border border-outline-variant rounded-xl p-6 shadow-card space-y-6">
         <div className="flex items-center gap-2 border-b border-outline-subtle pb-3">
           <Timer className="w-5 h-5 text-tertiary" aria-hidden="true" />
           <h2 className="font-serif text-xl font-semibold text-on-surface">
@@ -556,7 +596,7 @@ export const SettingsView: React.FC = () => {
       </div>
 
       {/* Sync & Workspace Backups */}
-      <div className="bg-surface-lowest border border-outline-variant rounded-xl p-6 shadow-card space-y-6">
+      <div id="settings-backups" className="scroll-mt-5 bg-surface-lowest border border-outline-variant rounded-xl p-6 shadow-card space-y-6">
         <div>
           <div className="flex items-center gap-2 mb-1">
             <ShieldCheck className="w-5 h-5 text-tertiary" aria-hidden="true" />
