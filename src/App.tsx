@@ -37,8 +37,27 @@ import { useThemeSync } from './hooks/useThemeSync';
 import { useTimerTitleSync } from './hooks/useTimerTitleSync';
 import { useReminderAlerts } from './hooks/useReminderAlerts';
 import { Upload } from 'lucide-react';
+import { audioManager } from './utils/audio';
 
 export const App: React.FC = () => {
+  // Give ordinary controls a quiet click cue; action-specific sounds take priority.
+  React.useEffect(() => {
+    const handleControlClick = (event: MouseEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+
+      const control = target.closest<HTMLElement>(
+        'button, a[href], summary, select, input[type="button"], input[type="submit"], input[type="reset"], input[type="checkbox"], input[type="radio"], [role="button"], [role="link"], [role="checkbox"], [role="switch"], [role="radio"], [role="menuitem"], [role="tab"], [role="option"]'
+      );
+      if (!control || control.matches(':disabled, [aria-disabled="true"], [data-ui-sound="off"]')) return;
+
+      audioManager.playUIClick();
+    };
+
+    document.addEventListener('click', handleControlClick);
+    return () => document.removeEventListener('click', handleControlClick);
+  }, []);
+
   // 1. Theme synchronization hook
   useThemeSync();
 

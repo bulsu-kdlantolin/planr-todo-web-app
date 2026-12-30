@@ -35,6 +35,7 @@ class ProceduralAudioManager {
   private currentAmbientType: string | null = null;
   private masterVolume: number = 0.5;
   private soundEffectsEnabled: boolean = true;
+  private lastAudioFeedbackAt = 0;
   private ambientGain: GainNode | null = null;
   private solfeggioFreq: 432 | 528 | 639 = 528;
 
@@ -44,6 +45,7 @@ class ProceduralAudioManager {
   private breezeBuffer: AudioBuffer | null = null;
 
   init() {
+    this.lastAudioFeedbackAt = Date.now();
     if (!this.ctx && typeof window !== 'undefined') {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (AudioCtx) {
@@ -53,6 +55,12 @@ class ProceduralAudioManager {
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
+  }
+
+  /** A restrained confirmation tick for ordinary interface controls. */
+  playUIClick() {
+    if (!this.soundEffectsEnabled || Date.now() - this.lastAudioFeedbackAt < 90) return;
+    this.playTick();
   }
 
   setSoundEffectsEnabled(enabled: boolean) {
