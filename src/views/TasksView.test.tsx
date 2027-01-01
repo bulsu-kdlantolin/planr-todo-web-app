@@ -28,20 +28,20 @@ describe('TasksView Component', () => {
     useTaskStore.getState().setSearchQuery('');
   });
 
-  it('renders filter tabs and allows switching active filters', async () => {
+  it('renders task filter buttons and allows switching the active filter', async () => {
     render(<TasksView />);
 
     await waitFor(() => {
       expect(screen.getByRole('heading', { level: 1, name: /^tasks$/i })).toBeInTheDocument();
     });
 
-    expect(screen.getByRole('tab', { name: /all tasks/i })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /today/i })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /work/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /all tasks/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /today/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Work$/i })).toBeInTheDocument();
 
-    const highPriorityTab = screen.getByRole('tab', { name: /high priority/i });
-    fireEvent.click(highPriorityTab);
-    expect(highPriorityTab).toHaveAttribute('aria-selected', 'true');
+    const highPriorityFilter = screen.getByRole('button', { name: /high priority/i });
+    fireEvent.click(highPriorityFilter);
+    expect(highPriorityFilter).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('filters tasks based on search input', async () => {
@@ -71,7 +71,7 @@ describe('TasksView Component', () => {
     const listBtn = screen.getByRole('button', { name: /^list$/i });
     fireEvent.click(listBtn);
     expect(listBtn).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('tab', { name: /all tasks/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /all tasks/i })).toBeInTheDocument();
   });
 
   it('deletes a task and allows restoring it via undo', async () => {

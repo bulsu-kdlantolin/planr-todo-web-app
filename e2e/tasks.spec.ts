@@ -14,9 +14,10 @@ test.describe('Tasks Workspace E2E', () => {
     await expect(page.getByText(/urgent/i).first()).toBeVisible();
   });
 
-  test('filters tasks by category tabs', async ({ page }) => {
-    await page.getByRole('tab', { name: 'Work' }).click();
-    await expect(page.getByRole('tab', { name: 'Work' })).toHaveAttribute('aria-selected', 'true');
+  test('filters tasks by category buttons', async ({ page }) => {
+    const workFilter = page.getByRole('button', { name: 'Work', exact: true });
+    await workFilter.click();
+    await expect(workFilter).toHaveAttribute('aria-pressed', 'true');
   });
 });
 
