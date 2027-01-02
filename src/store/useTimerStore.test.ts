@@ -1,10 +1,17 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { useTimerStore } from './useTimerStore';
+import { audioManager } from '../utils/audio';
 
 describe('useTimerStore', () => {
   beforeEach(() => {
+    vi.spyOn(audioManager, 'startAmbient').mockImplementation(() => {});
+    vi.spyOn(audioManager, 'stopAmbient').mockImplementation(() => {});
     useTimerStore.getState().resetTimer();
     useTimerStore.getState().setFocusSessions([]);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it('sets presets correctly', () => {
@@ -27,6 +34,20 @@ describe('useTimerStore', () => {
     expect(useTimerStore.getState().ambientType).toBe('rain');
     useTimerStore.getState().setAmbientType('none');
     expect(useTimerStore.getState().ambientType).toBe('none');
+  });
+
+  it('stops ambient audio when paused and resumes it when the timer starts again', () => {
+    useTimerStore.getState().setAmbientType('rain');
+    useTimerStore.getState().startTimer();
+    useTimerStore.getState().pauseTimer();
+
+    expect(useTimerStore.getState().isRunning).toBe(false);
+    expect(audioManager.stopAmbient).toHaveBeenCalled();
+
+    useTimerStore.getState().startTimer();
+
+    expect(useTimerStore.getState().isRunning).toBe(true);
+    expect(audioManager.startAmbient).toHaveBeenCalledWith('rain');
   });
 
   it('completes session and logs focus session', async () => {

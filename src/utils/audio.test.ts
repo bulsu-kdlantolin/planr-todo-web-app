@@ -1,10 +1,26 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { audioManager } from './audio';
 
 describe('AudioManager Audio Synthesizer', () => {
   beforeEach(() => {
+    vi.stubGlobal(
+      'Audio',
+      vi.fn(() => ({
+        src: '',
+        loop: false,
+        volume: 0,
+        currentTime: 0,
+        play: vi.fn().mockResolvedValue(undefined),
+        pause: vi.fn()
+      }))
+    );
     audioManager.init();
     audioManager.setVolume(0.5);
+  });
+
+  afterEach(() => {
+    audioManager.stopAmbient();
+    vi.unstubAllGlobals();
   });
 
   it('initializes and manages volume correctly', () => {
@@ -67,5 +83,35 @@ describe('AudioManager Audio Synthesizer', () => {
     expect(() => audioManager.startAmbient('drone')).not.toThrow();
     expect(() => audioManager.startAmbient('noise')).not.toThrow();
     expect(() => audioManager.stopAmbient()).not.toThrow();
+  });
+
+  it('plays the bundled field recording and stops it even while play is pending', async () => {
+    let resolvePlay!: () => void;
+    const playPromise = new Promise<void>((resolve) => {
+      resolvePlay = resolve;
+    });
+    const audio = {
+      src: '',
+      loop: false,
+      volume: 0,
+      currentTime: 0,
+      play: vi.fn(() => playPromise),
+      pause: vi.fn()
+    };
+    vi.stubGlobal('Audio', vi.fn(() => audio));
+
+    audioManager.startAmbient('rain');
+
+    expect(audio.src).toBe('/audio/rain.ogg');
+    expect(audio.loop).toBe(true);
+    expect(audio.play).toHaveBeenCalledOnce();
+
+    audioManager.stopAmbient();
+    expect(audio.pause).toHaveBeenCalledOnce();
+
+    resolvePlay();
+    await playPromise;
+    await Promise.resolve();
+    expect(audio.pause).toHaveBeenCalledTimes(2);
   });
 });

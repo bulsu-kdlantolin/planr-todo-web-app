@@ -1,4 +1,4 @@
-// High-Fidelity Real Ambient Audio Streams & Procedural DSP Synthesizer with Spatial Depth & Zero Cutoff Glitches
+// Locally bundled field recordings for natural soundscapes, with procedural DSP for electronic tones/noise.
 
 // Augment Window for webkitAudioContext
 declare global {
@@ -19,12 +19,11 @@ export interface AmbientMixerState {
   solfeggioFreq: 432 | 528 | 639;
 }
 
-// Public domain / CC0 high quality ambient stream sources (Google Public Actions / freesound CDNs)
-const REAL_AUDIO_URLS: Record<string, string> = {
-  rain: 'https://actions.google.com/sounds/v1/weather/rain_heavy_loud.ogg',
-  forest: 'https://actions.google.com/sounds/v1/ambiences/forest_birds_wind.ogg',
-  ocean: 'https://actions.google.com/sounds/v1/water/waves_crashing.ogg',
-  cafe: 'https://actions.google.com/sounds/v1/ambiences/coffee_shop.ogg'
+const LOCAL_AMBIENT_URLS: Record<string, string> = {
+  rain: '/audio/rain.ogg',
+  forest: '/audio/forest.ogg',
+  ocean: '/audio/ocean.ogg',
+  cafe: '/audio/cafe.ogg'
 };
 
 class ProceduralAudioManager {
@@ -489,28 +488,34 @@ class ProceduralAudioManager {
     this.init();
     this.currentAmbientType = type;
 
-    // Check if a real audio stream URL exists for this ambient sound
-    const realAudioUrl = REAL_AUDIO_URLS[type];
-    if (realAudioUrl && typeof Audio !== 'undefined') {
+    const localAudioUrl = LOCAL_AMBIENT_URLS[type];
+    if (localAudioUrl && typeof Audio !== 'undefined') {
       try {
         const audio = new Audio();
-        audio.crossOrigin = 'anonymous';
-        audio.src = realAudioUrl;
+        audio.src = localAudioUrl;
         audio.loop = true;
         audio.volume = this.masterVolume * 0.5;
+        // Keep a reference before play() resolves so pause can stop a pending start.
+        this.currentAudioElement = audio;
 
         const playPromise = audio.play();
         if (playPromise !== undefined) {
           playPromise
             .then(() => {
-              this.currentAudioElement = audio;
+              if (this.currentAudioElement !== audio) {
+                audio.pause();
+                audio.currentTime = 0;
+              }
             })
             .catch(() => {
-              // If network stream fails, fall back to procedural Web Audio DSP
+              if (this.currentAudioElement !== audio || this.currentAmbientType !== type) return;
+              this.currentAudioElement = null;
+              // Keep a fallback if a bundled file cannot be decoded by the browser.
               this.startProceduralAmbient(type);
             });
           return;
         }
+        return;
       } catch {
         // Fall back to procedural
       }

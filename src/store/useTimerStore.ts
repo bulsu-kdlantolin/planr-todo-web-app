@@ -83,6 +83,7 @@ export const useTimerStore = create<TimerState>((set, get) => {
     setPreset: (currentPreset, mins) => {
       const workerInstance = getWorker();
       if (workerInstance) workerInstance.postMessage({ type: 'RESET' });
+      audioManager.stopAmbient();
       const secs = mins * 60;
       set({
         currentPreset,
@@ -95,6 +96,7 @@ export const useTimerStore = create<TimerState>((set, get) => {
     setCustomDuration: (totalSeconds) => {
       const workerInstance = getWorker();
       if (workerInstance) workerInstance.postMessage({ type: 'RESET' });
+      audioManager.stopAmbient();
       const secs = Math.max(1, totalSeconds);
       set({
         currentPreset: 'custom',
@@ -131,6 +133,7 @@ export const useTimerStore = create<TimerState>((set, get) => {
     pauseTimer: () => {
       const workerInstance = getWorker();
       if (workerInstance) workerInstance.postMessage({ type: 'PAUSE' });
+      audioManager.stopAmbient();
       set({ isRunning: false });
     },
 
@@ -145,6 +148,7 @@ export const useTimerStore = create<TimerState>((set, get) => {
     resetTimer: () => {
       const workerInstance = getWorker();
       if (workerInstance) workerInstance.postMessage({ type: 'RESET' });
+      audioManager.stopAmbient();
       set((state) => ({
         isRunning: false,
         remainingSec: state.durationSec
@@ -173,6 +177,8 @@ export const useTimerStore = create<TimerState>((set, get) => {
         remainingSec: s.durationSec,
         focusSessions: [newSession, ...s.focusSessions]
       }));
+
+      audioManager.stopAmbient();
 
       const userId = await getUserId();
       if (userId) {
